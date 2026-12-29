@@ -1,0 +1,124 @@
+---
+# Source: prometheus-redis-exporter/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-prometheus-redis-exporter
+  labels:
+    helm.sh/chart: prometheus-redis-exporter-6.37.0
+    app.kubernetes.io/name: prometheus-redis-exporter
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/version: "v1.97.0"
+    app.kubernetes.io/managed-by: Helm
+---
+# Source: prometheus-redis-exporter/templates/role.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kx-prometheus-redis-exporter
+  labels:
+    helm.sh/chart: prometheus-redis-exporter-6.37.0
+    app.kubernetes.io/name: prometheus-redis-exporter
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/version: "v1.97.0"
+    app.kubernetes.io/managed-by: Helm
+
+---
+# Source: prometheus-redis-exporter/templates/rolebinding.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kx-prometheus-redis-exporter
+  labels:
+    helm.sh/chart: prometheus-redis-exporter-6.37.0
+    app.kubernetes.io/name: prometheus-redis-exporter
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/version: "v1.97.0"
+    app.kubernetes.io/managed-by: Helm
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kx-prometheus-redis-exporter
+subjects:
+- kind: ServiceAccount
+  name: kx-prometheus-redis-exporter
+---
+# Source: prometheus-redis-exporter/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-prometheus-redis-exporter
+  labels:
+    helm.sh/chart: prometheus-redis-exporter-6.37.0
+    app.kubernetes.io/name: prometheus-redis-exporter
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/version: "v1.97.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    {}
+spec:
+  type: LoadBalancer
+  ports:
+    - name: redis-exporter
+      port: 9121
+      targetPort: exporter-port
+      protocol: TCP
+  selector:
+    app.kubernetes.io/name: prometheus-redis-exporter
+    app.kubernetes.io/instance: kx
+
+---
+# Source: prometheus-redis-exporter/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-prometheus-redis-exporter
+  labels:
+    helm.sh/chart: prometheus-redis-exporter-6.37.0
+    app.kubernetes.io/name: prometheus-redis-exporter
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/version: "v1.97.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    {}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-redis-exporter
+      app.kubernetes.io/instance: kx
+  template:
+    metadata:
+      annotations:
+        {}
+      labels:
+        helm.sh/chart: prometheus-redis-exporter-6.37.0
+        app.kubernetes.io/name: prometheus-redis-exporter
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/version: "v1.97.0"
+        app.kubernetes.io/managed-by: Helm
+    spec:
+      serviceAccountName: kx-prometheus-redis-exporter
+      containers:
+        - name: prometheus-redis-exporter
+          image: "oliver006/redis_exporter:v1.97.0"
+          imagePullPolicy: IfNotPresent
+          args:
+          ports:
+            - name: exporter-port
+              containerPort: 9121
+          env:
+            - name: REDIS_ADDR
+              value: redis://myredis:6379
+          volumeMounts:
+          livenessProbe:
+            httpGet:
+              path: /
+              port: exporter-port
+          readinessProbe:
+            httpGet:
+              path: /
+              port: exporter-port
+          resources:
+            {}
+      volumes:

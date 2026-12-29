@@ -1,0 +1,487 @@
+---
+# Source: etcd/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: etcd
+      app.kubernetes.io/component: etcd
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    # Allow inbound connections
+    - ports:
+        - port: 2379
+        - port: 2380
+      from:
+        - podSelector:
+            matchLabels:
+              kx-etcd-client: "true"
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kx
+              app.kubernetes.io/name: etcd
+              app.kubernetes.io/component: etcd
+
+---
+# Source: etcd/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+spec:
+  minAvailable: 51%
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: etcd
+      app.kubernetes.io/component: etcd
+
+---
+# Source: etcd/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+automountServiceAccountToken: false
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+
+---
+# Source: etcd/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+type: Opaque
+data:
+  etcd-root-password: "NlhwdENkTm5jQg=="
+
+---
+# Source: etcd/templates/token-secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-etcd-jwt-token
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+type: Opaque
+data:
+  jwt-token.pem: "LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlKS0FJQkFBS0NBZ0VBeURlK2dRT1MrV2ZVVnlSb1IxWWtSSU05M1hha1ExQjVVdFVaQWRLcjR1QmpTMURaCmJ3SW5rM1RFYURKUkgwcGh6ZjFkNWJuYlN2aFNRVjZrcExhdXZ2ZWdlejY3MmwvcS9oZ1liMDgyZFczem9UWWIKbVBPUVh2YUlqK3FPdmhWMkt1NDJSZk10bjJxQ2Q3Z2daZGF2Qm5uWnJCenRaaVpjR3YwdktHalBQSE5OWGZNRwpsVVRmYkkzMnZWdzVoYUcrY3hBaGJnYWRKOXVHZWVLenJZNW81cnpEWEtwM1FJdzZ2am1hcFFQZzNjdVJSeXZRCnUwZkNuVUg5bm10dlQyb3VDNDdTV1pOTnBMaFFQY1RyUldjci9lMlp3aDVVOExIUTJaWGxIRjF4aEwzYXBaNkwKQzBZZ3FOQWNtWDBia2NOM0VobXl1SlFzRy90NXk3ZzNVakxhclM0NXlBQVdUb3V4UHNCTGRZTU55QzU0SHhqdgpmaVdRVXBmNDdEbHFpMkcwdHJiS1ZUYWVDVFRNeE1EaUcyYXdmS3kxaWxVWHNCTnMvNFlBQlFGcm12c2N3UjBVClN2VUJZSUtUek5taHRaMW4wanZPZFlka2FYcHRubGp3eHQzMW9XQWVjeFJDWmRja05DM1FYV3NYYklMVzdHQUQKQ0FKUC9hT1pRaTVINHJlTXBSazYvQkdvNnhnS1BqbHp6citsYlZCQUxsSjlickgvcmlMVlZtZDZvR2NMUGFqcQpEeXBTQXYya1lvVWYvbkdaalRyMnBzK1cwYUs0WHBydjdUVWp0ZXl1ODB3SDhucmNGL2xQT3pJa2pOeXY5N2xDCk56d2FrV3puVFFWR0JaY3dmREtLWWE1eDU0MXNIWEVPRkYwMmFCdDdEMUw2SHAweUNOS2xEVklWbzNFQ0F3RUEKQVFLQ0FnQk5oZVFCOFQvVnlRR2JVakg4T1JybTJrZzRlV2tsMVVGOHRKMHZxd0k1NFBjaFlPY254OVpLRG9MRAo4NE9ja1lEb01PdkwrTmd6b1kyNzJPajRDL0lDYUVBZnFFMDFRMEZxYkNyOTRsWnNSb3Y0UmtxT1FQU01DSG9jCiswMlV4UnVSaU5YRDVPSXI0U0l1TjhGM25SWDg5RzQzYWFYMEVQTkYwZldSK0c4UmNYV3A1R0VPcC9HNGh3bGMKRFpzS0puUG0rbjV2S3lscmx1RHRUYjJUZkZvYXlVajlsdFdBelNzcm40TkUxSWtiWitoUy9lQ2V1eXpjRmdLYwo5ZTFOK3dka0cwTlFRcXhrRktlaEd4K2JxbFNLeUJacVpyTXQxVFBRSSsxbnU3aXFGSmJWM05ycW5SY2xOaHQwCnhNL0pjejBsNllSZFdxWHZtY0h4Z3QwTXV6c1c5bGhMaytwZTlkMzQ3bTNBdXVwdDdIN0FBK09PNnRrakhCVWUKZHpCZGVEWDlQenhQbDlLUFJPZXVsdmppVURNNmdkNnlzRkRsQk5NYXpBQm1mR0MyTlRXdEcyUFFQK21xWGMxMQpPc29LTUZUbmNEelM5cTZSV3Y0QlA5aGFoRUt5Rm1SaGhoZGZWV1JUbGhXYnNObUN3T0c2WTd0TTRNeTNGWVp5CjFUN21tY1JnZlR4UEhaNzhOL2hJL1kvZEpVay9OYk05NktNTjlUL05jcEprRkJydmlIeVBjOHNXRThPZm0ybWIKWnFqOEJnd1ZTYnpWMC9YMlJkOE1yNWo5bWxwZFJPdVIwbnJxYXNMOEwwUWtqa3I2WjdrbUh6MnhTWHFORWxudgplY0FpbDQ2bERjQTRlNWRqYW96bGlQdW9HblRWTU5LZmNYeFhDQUVLelRpVEtwV1lMd0tDQVFFQThzM2JMWnM4CklwSjBBNzF4S0FUUEdnQUJpMU8zMUlOVFV2U3FsT0g3NDY5ZGg5dkdNTElVbTJZcWhLS2FIckR0UkxUZ1NaTkcKdXoreFJtTUdTbVIwVkEwTWpkbTZHdnpMelZlbk8xVjhXZFBjYkdReVdSMU5nUnVGaGdMK21YUlVSZ0N6SnJ4bwozUEJCdzZyeGdKckR6ZWVvZXN4M09XMjR1eTdKeG9DeVkxa2ZLc1BvakZ1T1NQOFA0UDViWHZsZWxtZU9nazZRCkhlTnZCQzBQdk1uTG5pbHF4MjYreUpjb3Q0bHR5MElQZ1BrYXRTckpZeS8wSDVZTnFYZndTNXBRcnVhOUVkUXAKWkgwU20vK1ZYY2h6akplOS9oWmVqY2dTM3lpaDlMcVg3M0V6Zk4yOEpnN2dPVkFQek1HTkk2aFBkN2VFTkdGLwpmRUo4U3RJYU1sdzFSd0tDQVFFQTB4bGh5blMxRkd4V3lTTmxPVEVROEtET284V3ArVmRQS3diRFRvVlY3VHRJCklhelBEYVhlczlwdTdkU2xJVGtLeldvMWtEaGJMdDBLWWR5VDQrOU5ETk11YnI2a2h1UEdnVVZncUp4Sk9GNWwKMU1lTnRFbWtIMHpXbzltV0tYeHJmaDVWOEVubTZvOGpDQ2p4MTBHY01ycGJ5UWR5UGFndm05THE3c3QyZWpjQQpTSWw3OG5xR2N3cTFFRUNFK2JjZFVjaTZrYTRxTVpHTnBsR1J0SERzbzhGdmNmdklLZWMvalRqSXp1aFh3a09jCkg4K05Oa29VbkxNMHkzKzczbEJJalVrd3c1SE9XTU92SzgyKzBIU0dyMXdKWjBjRStQK3RkZ1dOTTJ5bVpxWWgKNFZSWmxyR09wVlZ3MFZaRWpJbldZZEZBUUhzQnVFV3J6L0FLZTIrZGh3S0NBUUVBamQyaHRxQUJIdUliVHlRZApQWml4dVN0UHU2eUt1R3lTL3VGZDJlZkFXV1JaYmN3SG5PUXdEaXcvbzRldUxVaUxHWjNsZnBmQ3VCMmE0dGx4CkQzNXFTY0htRit1alJhbDNHdCtnSXBic05VQUlobngwdm9UVWlCOGdnUkMyMmNxU2d1UmR5TUJGTlBKY09vdGkKMkJXVlduV0VoMXQ0UGVIU0VleGdrTThaYTlyaXp3WHdsakhZak9ZYXpRZFJNOGpZYjJES2IzQ2YzQmJMQXRHaApaRmt6MDVHM2hoYzYrZEQ0UldUUzlmUC9Rd2hKaHBrZFdncm14SjNVRmJTeWZqb0g4bWwzQnpmRGg2ZGNmREYxCmdIcGlxVDd3RDhuYUxWVTlVWTVZTXJuamxFKzhHYlVrL2NlclUxRm9LZWJkSkh4dkVpL3oydmNzbWRudTdYaWQKUGRlS2VRS0NBUUE0TkZUV0c1YXUxbDJROWd5WVdwa0JDRCtjV1I5MVZLcXVjUUdGSVhrTVRiRlp6ZkhlMTEvaApFUEpoL2pEdEZJdnN2eTk5czVPTGVheXUrNVNncG5Fa1RnSFoySVpqcDdlTmFaUmZzQ1RLamsrY2hIa1ZIRnBIClB5VVN3UGI3R3JaZ0FPR3V0VzUyMng5ZnA4OGtHY0xsdXJwL1hxMHEvMkdWb21XTXFMMWxzc2t2aHZOcVR2Y0gKSUQydkV3NlVrZzJMWGQ5V3RFRmxxelJFcVFrYk9zbTJtK1Q1T3lsREJ0L2owTStlVHp3MmE5dmdtRmtuc0RlbQp0UXdFZG9EbG93aCtIWk9QTG4zN0lqYThlZTRwQUMxditSaEQyQ1BaeS9FNk1DWTFIK042QnhlVUwrb2VkaTNkCmxVOFJYVitvNzNZVjJ5bTVRVWJtOGgzWm9qYVlRTkozQW9JQkFGTGhWekJJK1lZaVRpNDRuRzFpL3UxYkJBc1IKdGlpajNURmh4OTg1V0tQYWhDN1lmejVSV1NPSVBiZzZDRVIrNVRsZGJXTVZMbEhWdUU2cW1tSUkrdGhURGhrMwpNV0ZLVjlDWWNQc2I5T2I2K0UzWFdqVnB2MzhKdUxyRzU0OStHM0I5T09BY0NsZ0tGSmcrM2Q3STduY0toSHY5ClNWTjVBa25MYVBQWlFpSEp5L0xNWVhxREl3ek5pcXdTSjYxeGtqSTN6djBhaWdwRElMUlNOSjgwYmVQQmVTaEMKVWRGWHRha25Jb21CTkdsUGQ1MjFwMGZ1UE5ySTg1L2o5bmEwRDBPUzUvbHJPbTVoY0lWSjhLM0h2OU9PNTJ4Zwpnd3dGbG14UUthajVZSDVWbnUrc3lONDdMRE90dnhJRUFkL3lDNENYQjdNelQrODBWQzcrclVLZk1Kaz0KLS0tLS1FTkQgUlNBIFBSSVZBVEUgS0VZLS0tLS0K"
+
+---
+# Source: etcd/templates/svc-headless.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-etcd-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+  annotations:
+    service.alpha.kubernetes.io/tolerate-unready-endpoints: "true"
+spec:
+  type: ClusterIP
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: client
+      port: 2379
+      targetPort: client
+    - name: peer
+      port: 2380
+      targetPort: peer
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/component: etcd
+
+---
+# Source: etcd/templates/svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: "client"
+      port: 2379
+      targetPort: client
+      nodePort: null
+    - name: "peer"
+      port: 2380
+      targetPort: peer
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/component: etcd
+
+---
+# Source: etcd/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: etcd
+      app.kubernetes.io/component: etcd
+  serviceName: kx-etcd-headless
+  podManagementPolicy: Parallel
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: etcd
+        app.kubernetes.io/version: 3.6.4
+        helm.sh/chart: etcd-12.0.18
+        app.kubernetes.io/component: etcd
+      annotations:
+        checksum/token-secret: dabfd0c80c27309bc4717c2831524d5c4d4c4f2ee869f34283fe93c84d440cd7
+    spec:
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: etcd
+                    app.kubernetes.io/component: etcd
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      serviceAccountName: "kx-etcd"
+      containers:
+        - name: etcd
+          image: docker.io/bitnami/etcd:3.6.4-debian-12-r3
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: MY_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: MY_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: MY_STS_NAME
+              value: "kx-etcd"
+            - name: ETCD_ON_K8S
+              value: "yes"
+            - name: ETCD_START_FROM_SNAPSHOT
+              value: "no"
+            - name: ETCD_DISASTER_RECOVERY
+              value: "no"
+            - name: ETCD_NAME
+              value: "$(MY_POD_NAME)"
+            - name: ETCD_DATA_DIR
+              value: "/bitnami/etcd/data"
+            - name: ETCD_LOG_LEVEL
+              value: "info"
+            - name: ALLOW_NONE_AUTHENTICATION
+              value: "no"
+            - name: ETCD_ROOT_PASSWORD_FILE
+              value: /opt/bitnami/etcd/secrets/etcd-root-password
+            - name: ETCD_AUTH_TOKEN
+              value: "jwt,priv-key=/opt/bitnami/etcd/certs/token/jwt-token.pem,sign-method=RS256,ttl=10m"
+            - name: ETCD_ADVERTISE_CLIENT_URLS
+              value: "http://$(MY_POD_NAME).kx-etcd-headless.kx.svc.cluster.local:2379,http://kx-etcd.kx.svc.cluster.local:2379"
+            - name: ETCD_LISTEN_CLIENT_URLS
+              value: "http://0.0.0.0:2379"
+            - name: ETCD_INITIAL_ADVERTISE_PEER_URLS
+              value: "http://$(MY_POD_NAME).kx-etcd-headless.kx.svc.cluster.local:2380"
+            - name: ETCD_LISTEN_PEER_URLS
+              value: "http://0.0.0.0:2380"
+            - name: ETCD_INITIAL_CLUSTER_TOKEN
+              value: "etcd-cluster-k8s"
+            - name: ETCD_INITIAL_CLUSTER
+              value: "kx-etcd-0=http://kx-etcd-0.kx-etcd-headless.kx.svc.cluster.local:2380"
+            - name: ETCD_CLUSTER_DOMAIN
+              value: "kx-etcd-headless.kx.svc.cluster.local"
+          envFrom:
+          ports:
+            - name: client
+              containerPort: 2379
+              protocol: TCP
+            - name: peer
+              containerPort: 2380
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              port: 2379
+              path: /livez
+              scheme: "HTTP"
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 5
+          readinessProbe:
+            exec:
+              command:
+                - /opt/bitnami/scripts/etcd/healthcheck.sh
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 5
+          resources:
+            limits:
+              cpu: 375m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /opt/bitnami/etcd/conf/
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: data
+              mountPath: /bitnami/etcd
+            - name: etcd-jwt-token
+              mountPath: /opt/bitnami/etcd/certs/token/
+              readOnly: true
+            - name: etcd-secrets
+              mountPath: /opt/bitnami/etcd/secrets
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: etcd-jwt-token
+          secret:
+            secretName: kx-etcd-jwt-token
+            defaultMode: 256
+        - name: etcd-secrets
+          projected:
+            sources:
+              - secret:
+                  name:  kx-etcd
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"
+---
+# Source: etcd/templates/preupgrade-hook-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kx-etcd-pre-upgrade
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd-pre-upgrade-job
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: etcd
+        app.kubernetes.io/version: 3.6.4
+        helm.sh/chart: etcd-12.0.18
+        app.kubernetes.io/component: etcd-pre-upgrade-job
+      annotations:
+        checksum/token-secret: b821a3583a2f75280bca1d7fae57884b7fc57a9e28be66dc436cf5bff263eb0a
+    spec:
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: etcd
+                    app.kubernetes.io/component: etcd-pre-upgrade-job
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      restartPolicy: Never
+      containers:
+        - name: pre-upgrade-job
+          image: docker.io/bitnami/etcd:3.6.4-debian-12-r3
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add: []
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command: [ "/opt/bitnami/scripts/etcd/entrypoint.sh" ]
+          args: [ "/opt/bitnami/scripts/etcd/preupgrade.sh" ]
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: ETCD_ON_K8S
+              value: "yes"
+            - name: ETCD_DATA_DIR
+              value: "/bitnami/etcd/data"
+            - name: ETCD_ROOT_PASSWORD_FILE
+              value: /opt/bitnami/etcd/secrets/etcd-root-password
+            - name: ETCD_INITIAL_CLUSTER
+              value: "kx-etcd-0=http://kx-etcd-0.kx-etcd-headless.kx.svc.cluster.local:2379"
+          envFrom:
+          resources:
+            limits:
+              cpu: 375m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /opt/bitnami/etcd/conf/
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: etcd-jwt-token
+              mountPath: /opt/bitnami/etcd/certs/token/
+              readOnly: true
+            - name: etcd-secrets
+              mountPath: /opt/bitnami/etcd/secrets
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: etcd-jwt-token
+          secret:
+            secretName: kx-etcd-jwt-token
+            defaultMode: 256
+        - name: etcd-secrets
+          projected:
+            sources:
+              - secret:
+                  name:  kx-etcd
+

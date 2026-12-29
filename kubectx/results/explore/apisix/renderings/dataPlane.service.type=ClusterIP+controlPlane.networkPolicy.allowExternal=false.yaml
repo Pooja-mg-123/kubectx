@@ -1,0 +1,2225 @@
+---
+# Source: apisix/charts/etcd/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: etcd
+      app.kubernetes.io/component: etcd
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    # Allow inbound connections
+    - ports:
+        - port: 2379
+        - port: 2380
+
+---
+# Source: apisix/templates/control-plane/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-apisix-control-plane
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: control-plane
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: apisix
+      app.kubernetes.io/part-of: apisix
+      app.kubernetes.io/component: control-plane
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9180
+        - port: 9280
+        - port: 9090
+        - port: 9099
+      from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kx
+              app.kubernetes.io/name: apisix
+              app.kubernetes.io/part-of: apisix
+        - podSelector:
+            matchLabels:
+              kx-apisix-control-plane-client: "true"
+
+---
+# Source: apisix/templates/data-plane/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-apisix-data-plane
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: data-plane
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: apisix
+      app.kubernetes.io/part-of: apisix
+      app.kubernetes.io/component: data-plane
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9080
+        - port: 9443
+        - port: 9090
+        - port: 9099
+
+---
+# Source: apisix/templates/ingress-controller/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-apisix-ingress-controller
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: ingress-controller
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: apisix
+      app.kubernetes.io/part-of: apisix
+      app.kubernetes.io/component: ingress-controller
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8080
+        - port: 8443
+
+---
+# Source: apisix/charts/etcd/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+spec:
+  minAvailable: 51%
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: etcd
+      app.kubernetes.io/component: etcd
+
+---
+# Source: apisix/templates/control-plane/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-apisix-control-plane
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: control-plane
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: apisix
+      app.kubernetes.io/part-of: apisix
+      app.kubernetes.io/component: control-plane
+
+---
+# Source: apisix/templates/data-plane/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-apisix-data-plane
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: data-plane
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: apisix
+      app.kubernetes.io/part-of: apisix
+      app.kubernetes.io/component: data-plane
+
+---
+# Source: apisix/templates/ingress-controller/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-apisix-ingress-controller
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 1.8.4
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: ingress-controller
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: apisix
+      app.kubernetes.io/part-of: apisix
+      app.kubernetes.io/component: ingress-controller
+
+---
+# Source: apisix/charts/etcd/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+automountServiceAccountToken: false
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+
+---
+# Source: apisix/templates/control-plane/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-apisix-control-plane
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+automountServiceAccountToken: false
+
+---
+# Source: apisix/templates/data-plane/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-apisix-data-plane
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+automountServiceAccountToken: false
+
+---
+# Source: apisix/templates/ingress-controller/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-apisix-ingress-controller
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 1.8.4
+    helm.sh/chart: apisix-6.0.0
+automountServiceAccountToken: false
+
+---
+# Source: apisix/charts/etcd/templates/token-secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-etcd-jwt-token
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+type: Opaque
+data:
+  jwt-token.pem: "LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlKS2dJQkFBS0NBZ0VBdDQ3OTZpZjlBN1pzUWpSSGVTeStZT1FGamJPZGdSdGZzNm05a0FIaGRoZDQySUF1CkpnTUIrUGNhUEx2TmIzbzZEOWJVYW5HUFdBTVIrTWdOTloyaVhhVy9NMm03dkJ6emVlZmYrOUpuK0IwRit6MVMKUVUweFhjb0dHaVRqSnlrdUMzRkpYODNEaFVPM1ZXUnA3RThMV0RiWXJBRGFRQUtzSmZ2NlA4NHhBcWpMSUFtOQpLcHREekl1clo1RTNjbTJtbnYwVGNvUlpGZS9yYk9nNmF0alprdzBsc1N2dHNmWnh0VDYvcWFxZmMxc0FCaEZJCmU2QXE0UzZsVld5MW45MTBWUmlxUllhMG9QY2p3TUMzYTJDaG9DTEg3VjFuYkpoM2ZSRzFjMHdXdExPWktmcUQKdVFLdnhURVVWY0hXQWV0QTdDREQ4YU1rUUdRSzhOdlF1eTdxM3ppbjJrbEdYdnFXTXgxQjNrR3Y5cFZZYWFyWAp5UzRiNGE3Vzl4Q1I0eUdHRGF3dmhDa2JiNDB4RTlOWXQvYXYyR3BPV3FPK3AyUVdpUnZGZmVVc2xXS2NidDhwCk04V3p4bWNoS0ErRlBRem8zaUZ5NS9jeFFnZE1PTE0rcGJadUVIU2ZXSTlsS0FITHpkbXhqRzRPWW9BelNmWjAKUENlVmhOSlBMczM2dVZzckwyTXhaTmRSNTkxTGZ6OXZDUER0eTlRY1dVZ0dGYjVidHNkYUdYTUxzbnB3WXc1UApYMDlpaTRQSiszekVRNjdmQmwwbWhpTHV4NTkxKzRSVGVoSjk2dG5RZWp1L0NLalJkcElObUxlRFkrMDVkeFl3CkN6aTMzd2JZZExjV1R4NjgzRS80bHFYUE9KTER1VWZ5aWN3UllQeTdHOUw4Q3J4ZUtEWkFuelhBMGlrQ0F3RUEKQVFLQ0FnQXNoM1ZFaVNmaGJ5OHJEbGlxWmpiVzlXbjllcTNDWkx3ZUx4Ykw2UkRqWDRWUzdDR0YyaVB2M0M0Uwp2ckp6RVRFbHA0V0hQdjQ1cVNFQ2U3RnNxTTE3TDFySFk2YUYxM1lmUkNkN2hRcnd6MFdrc2JjVEhXRlU4YzN5CktMR3NUZHFjTHdMUVNXL2RrOVJWVkZNMzN1TVBKdHNBT3dLM0ZZN2lkaEs2eU0vdDU3bkREMm5DL01DQlRmNnEKVkxtaE9rVjUrMFhzK1h0TkRaTk1xN2VFTlEvdkV2anFWcEJHcEZUb1ZZMFVZVTVtSXhUSjVBWno2eUtMMXcrSAp2aVAvWUs4NGQ0L1M1djlKcnpxT3A1RzNiRTA1TmtiTzUrSlBuMXNaVGFMNWtlTk9PZVYxb0E2MVlwZjJXOVlsCmlhemJjVkVpRno3QmowU2JsRWx0TGI0Z3NweUtXZlo1NmRpa1gwNDFVejB1ZUhUekhJNW9SZ050MUtIb0FRM2UKUnIrY2ZSMW1pdURFWjVuRHBVWkp6dks1am9wekp3UlhaSkRwSEJBZTZaOTJoMFRkdnBvbDlJOTVZTTFkdDl2cgpYY0JKYmltNytzaEg3MElrVjU4U3JMaVkwUkFJNENsblNRSGhlK0xMSVF0UlNON0s2OGJZcStUekdwakJ1bFFKCnR6UjVITGtKTkZXTElFS3l1WkdTK3NtZFpPekNqK3RQNnhDWHd4eUFYWVFnbnlpeW5zRzVkblIrbXhkWVBBZ3cKRDBubjhTVHBEQ1lDRUFTRG9rcTBGTlE4Y1VwYjdsV0o5aisrajg2RUhyYWNXMUs2NDQvdmEvM2UzdTdoNU1qVApFc1pBZlhBNVcxMWtXcnVTZ1h3WEVEcm8xOUVPS0o4Wk5nck95RG0zUkZFRkpXUnQ4d0tDQVFFQTVLY3lkcGxMCll6NHhFbGM5OWFYdmlrb1lPcjNvVjVFVTF6aXZrczFNc1lRTENYdDM1aG9aZ1hqQ2xObUJDSGlydFQzU21iMUYKNmJwd1NjSnRRV1kyQTR3WVNEODBCeW5uTThaUzc4Y1Zsc0ZpYXVLOU8xbEJXc2RHVnZqZnBRZE5Ib3pzOXhEWgp5WDVreWhsdWMrZHB3bU9XTW1UT1NpWnlXalJVY2tPWm56MHhQS1UxT0RJOTM4MVBmdGNEdmp3ZWZNanZuVjZCCjFmalBUZ05FVThybUJKRUVTU2o0SlhLM05tOGE2ZFZxNkN3MDJGTlhBeHBnNmJRUFgvZmxzWFN1M296ZHIwYlEKaytDSXo2U0grSUNXd1BXN1lHQmQwRXVuRy9mTUR6c09PQlpGRXpXNDlYL0h5OWM2S2pZeXVEc1pEdG5qaThhMgpUSlpWK3ZxZmxlS1dwd0tDQVFFQXpZTWI3aXRySTdCVmpxb0hiZGEveG1Wa3FrWmUrellGS1FBbW5lcnNUSENqCk44R0RSbHdicHBWZHhwMnI5T2Zta1IzYmZXM0M4ZGVQZ1YvWjU2R0w5VzFxY0tvZmJjcFlOR0lWT1ZHTzcwdk0Kb2x2YkNSbkRIb1FPYS9mQUNQK2RHVGVxV0xjUmRsVFpicSt4Z3BPUllYSHl3dnErK0lNS3FJTUFQaUgwNUNSegpqNzByWFo5N3JSY1BQb3NXWEw0SkpRWlZtdlovUnhJZXZvdmMyc1A2ZHdyZDJucGQzUXEwNDR5TkIwRm1GbnFlCmJRQThCNkIrVmNCR0pQc0k2T3pmOW5FbTFFNVhKbXN6bTFuVzl2TEs0YmJuYys3QnVWTHFyRHlZcUJlK3VtZ2EKQkg4TVdjbGV4aUFPQ3EzakpYeVRpTFN4S2FzckRiZnZ3eW16R2JZNnJ3S0NBUUVBcU1YWTg3Mlc3YndjRUlPZwowazhYRHFZK1dDMlE4QUhBdGxPN0ZNckF6MDY5cnRRWjNoaHB0eTFod3VrQTJ6WG0yREszM283Y3FmYlpwemdCCjJRSU80SE5xQVBuVjkydXdvb0RDK3dXaUk5SytTRkx3aG53TlIycEx1eXFjT1gyNEtOS3dublVyckJURlpIOTkKRGNSRVJoMm40YTZTcmh6T3oxSk0rc0ozQkJqdzNPaTg3YXY0QzlmSjA3LzFuVmRXMFppbmRTc3EvcnRXbVNqRQpLRzFkZHdWcmVtenBMUXNOdlBvcGpXdmdLMXRsN2o4bHZMNmR4aU1JTGpnV3JQT0psKysyT2dnMU1OSE5haWJ4CnpqVnNFU1hRbHdUS2VsTTlGK0hDRjRQcHJQQ1RMK2k1aTB3ME4zdTREU3hRSjdoSGVMVFB4bjU0VlBPcXAwU1MKd3RtcmhRS0NBUUVBdUtsK2gxdnNRWDFJNDVCVWJKWHliRXJmVVVFNlIzQWE0dVNIem80eEZkNkFTckZQVEFHbgp0dCt3QzYvUnU1WkV6MUNNMFArM2s2ZW1BeElsc3NTdUJqSHkycG1DOUJ4RmRZeE1sZHg3R3ZwNVBjcGIzcW1QCmNmUW5JVXpVK1VEMTRKcnNMaHNSVGNxZ05aMFpXOE5OZHNuMDRNNSttcjdrN05ZSmVjcjVTYWFYVUNraXRsVi8KdytCY2lrNWdJYVdBZ2d4WEQ0OCtmcFlCbWlZQ3BYQkR0b1BGSlhPZXMrZlM4a1J3MUh3blJ6dVc3MHF1cGd2SQplVFR6MG5iZllxeTE4Yk5xdUlwTU5QRk94ZURNRDhuS0UxZE9VaFhQYkw3Y3J6Y2oxS2JCY3Ezbjh2SldIcmVhCnVWeEVRY1JOdm5sWitCU2t2RlJaczFINzF0bTVYUGtwY1FLQ0FRRUFscDdFN21oMVQvd3RzdWtHekJmRlVXTEYKWFNQa20zbS9vMEdzTkNIQSt0b2dxTzRNM2lGSGttaGIvenhCSFo5YWVvaHFZeUR4cWdpS3JZalhjNTdRTGJ3QwpDaG5LZk1ITVhJUnNyYTVwRlg0dWJFVWMrb1VWSnQwUytiTFZEWXdSMmFIVE9pNU1HbmlrRzNjTjdxVmtnUWlFCkZLdFZRbzBHcGNIdDhlaVFLcWlHUEdjNkF1WmtGU25UQ2l4TFc3bUJDcFRDQzlpRlQvQWM1ZkhuMVptc1I4aEMKQ1VBZDZmYThTeU0zR21SY0VuYU5sRlBJd2xxeS84TEJKblZtaGhhMXljRExpYnpGNlFnZ2VEUi9VYm9VUHVCYwpIYTgyUGE5cnpIY1NxazIrb3FWWXAyWXZ3ZlJ4L3hGYU9BSjl5aFE5QlRiRzRLaHdsamVmTzFNejd0akxrUT09Ci0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg=="
+
+---
+# Source: apisix/templates/control-plane/api-token-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-apisix-control-plane-api-token
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: control-plane
+type: Opaque
+data:
+  admin-token: "YWJrNTNoTGtrRktyUlU1U0k2bVQwTmJacklhV1lVR3I="
+  viewer-token: "MEdaYnVZYzNpQ0tPc0V0T3pyOUg1UWhiWEU0OFVmekQ="
+
+---
+# Source: apisix/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-apisix-control-plane-tls
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: control-plane
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUR0RENDQXB5Z0F3SUJBZ0lSQUtveWtwNDJIS0ZaVVFPTmdqVU82d1l3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSllYQnBjMmw0TFdOaE1CNFhEVEkyTVRFeE5qRXdNalExTVZvWERUSTNNVEV4TmpFdwpNalExTVZvd0lqRWdNQjRHQTFVRUF4TVhhM2d0WVhCcGMybDRMV052Ym5SeWIyd3RjR3hoYm1Vd2dnRWlNQTBHCkNTcUdTSWIzRFFFQkFRVUFBNElCRHdBd2dnRUtBb0lCQVFEUlVuUGtTQWtHMy9GR1pqK1hGa1VleWd0VHBZejgKZTJlRHRPRzZxMU1zNU5ubldFZDRQNHBIVmlrVnk1SVRkNFJIZEFJazNaZ1VFOVZTS1hjbVczZ3liY3ViRXMrWQpINWpjeE45WjhuYU52OS9tbTh0UlRWVG51UTRtU2VBMGVrVllHSGNQMTZCaHZvZXpEd1VRVGlPSjZ0UUNzU3hTCkwrUkNGclhVNzNuR1dIYWU5UWJEeXZuaVQzeVNjWjRGZnppWnBGK09yR3A1N3ZHUTRCeEVuTVk1bDhEVUpDUkwKSjNYaDJBOU96MVZjamR1Y2tDb2NGZWZnNldQbXBJM3V1YUlmenpUZVR3TitjRWRWWWcrMDBsaVVidVMveXpTcgpwVGhGMGgwZzdwVUsyd2F0dEY0eXQrS1lneXlhMzZMRDdVYkJwVEhubTd2dFdqcDdCQW8yMkZ1aEFnTUJBQUdqCmdmSXdnZTh3RGdZRFZSMFBBUUgvQkFRREFnV2dNQjBHQTFVZEpRUVdNQlFHQ0NzR0FRVUZCd01CQmdnckJnRUYKQlFjREFqQU1CZ05WSFJNQkFmOEVBakFBTUI4R0ExVWRJd1FZTUJhQUZBUGVLZGxUUDA0Y21vT203eFF6MXZYSApLYTYyTUlHT0JnTlZIUkVFZ1lZd2dZT0NGMnQ0TFdGd2FYTnBlQzFqYjI1MGNtOXNMWEJzWVc1bGdocHJlQzFoCmNHbHphWGd0WTI5dWRISnZiQzF3YkdGdVpTNXJlSUllYTNndFlYQnBjMmw0TFdOdmJuUnliMnd0Y0d4aGJtVXUKYTNndWMzWmpnaXhyZUMxaGNHbHphWGd0WTI5dWRISnZiQzF3YkdGdVpTNXJlQzV6ZG1NdVkyeDFjM1JsY2k1cwpiMk5oYkRBTkJna3Foa2lHOXcwQkFRc0ZBQU9DQVFFQVZSVXJGWDBlQ1FmODV1cDQrNkNLZzBrYk0wTnNVa0dhCmhWTVlvVFZJbWszK09FeTZyUUVCcm5qNUFtUzhNSWQrTmttZEZWYlU0ZXlYdWI2TFZqVEtMdmluRkNmalVVTGkKM1BuZ3FaeXRHWlFNRkdONlEzL29VWERBczBRRmpQSTZNaVRna1NOOGMyVi9KMWFaVHJzRDltcDZMVWpxZC92TwpxUWVaMk9sNWpicEQ5OEdLVUc1UjZaRi9tNWNFN1dEcTU3OXcxYjlFRkZpeEZrYjJlSGc0czYzY3REVmVMWDBzCng4ZHZqTVlzd1JjcDFlbTVmM2VxYnM4aDhYNExOQ2svZUVCeDkrd0VTVTg0cEZWSVRZR0pGbzh0a3Y5ZnpBUFoKSklpUG5EWUcvd1VQaTV2cVF4bVJpUGNHOEduK2xBb3krOUJqMUxWbjFFeUdNa3J0UWZqWG5BPT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb2dJQkFBS0NBUUVBMFZKejVFZ0pCdC94Um1ZL2x4WkZIc29MVTZXTS9IdG5nN1RodXF0VExPVFo1MWhICmVEK0tSMVlwRmN1U0UzZUVSM1FDSk4yWUZCUFZVaWwzSmx0NE1tM0xteExQbUIrWTNNVGZXZkoyamIvZjVwdkwKVVUxVTU3a09Ka25nTkhwRldCaDNEOWVnWWI2SHN3OEZFRTRqaWVyVUFyRXNVaS9rUWhhMTFPOTV4bGgybnZVRwp3OHI1NGs5OGtuR2VCWDg0bWFSZmpxeHFlZTd4a09BY1JKekdPWmZBMUNRa1N5ZDE0ZGdQVHM5VlhJM2JuSkFxCkhCWG40T2xqNXFTTjdybWlIODgwM2s4RGZuQkhWV0lQdE5KWWxHN2t2OHMwcTZVNFJkSWRJTzZWQ3RzR3JiUmUKTXJmaW1JTXNtdCtpdysxR3dhVXg1NXU3N1ZvNmV3UUtOdGhib1FJREFRQUJBb0lCQUJ5NTloR2tHU2tLWHJCTQpvL2wySXZKQXhDRXNuUmFoVU9sd1QzSXd4TzlxVU1WQkJqM29hbSt6MFZ1ZVhtT3hpVVBORmVZOVN2dW1aU1lyCmJxQ2krUEhpdzRoNm9tYThIMXhjNEZJVnhsTlp1NzZJTHZUdmFmR0xJZmY3TjN1OE0vd05EM25yRzZXT1lrMGUKaUpGZVI5NUxqZUQ0czU1cjJDV0J2RjZHcHUyalFzanVuVFVBS0hHRndvZVNpWTd6QnY3YTJDTlV1dmpGMmZCSQo2S3FOc3BjTS9ib1E2bTVjL2dxQ2xkQ05UdlNEM0k5SDl6aEMrSnp2aGwxNHZaTGtkeTErWVNzaE9VdkNEM01VClEwZDhmUWlhbVVBL25MUjVIbk9TMldxQW9Jc0lZOG9meU95bUdHWDB4ZGtWbXRFTWN0aHVmSzdtU0RHV1pPak4KV0IrZlF3a0NnWUVBNnRjSnFMQjRMOWVVTTZiZGxhS2R6TDlXQTRyNlp5cXB4N3hkb3p1ZDBxWEdIcG9SSko4MQpKUUlNeFJYU2pMNFVSZktpY1F3U0doWWpwQm8xS2lyUjFvU3U5b3BpK05mRnVQaXVsSnNpS0Q4M09RWlo3MVVuCjhFVlROTmN3TU1KdUhzZjFINjZjL1BCRWVuYnFVUXB0dy93cGFVNlRralpQUFVtNjh6UmczZDhDZ1lFQTVDN04KcGRCejBwY002cHlJanV0Q3RmbVFRS0NzeEZ6YUxYZzFCblRyT09TY0tFSnNsbUNtRkZGMWpJS1Axdmc1cnA5RQpzVjczaWlwbjF2OFJpMldUbVRvVUN0S3YyNW45YUQ3aEx0TlZVWnFmS3YwYW1kOHMvUFBndkllZk9SWEtlRnoyCnhtTlgxZ0E0Y0lJRVdjb2tRcGIrU1B3NlYxL0I0WDMxY0NFcTluOENnWUJ0RHU0U1k5bDh4azJ4NndVdWIzVisKMTBCM3Byd0EyeVE3ZUxPM2tZRUtpU2ZIb0Y3anRmZjFOczE5WFZRSlBtQ2wxemN1N3A4ZGREaWJCZnk0bDJnWgppa2JDZ2FQUzBrbWxTLyt2VFpnQVB0TkRiVHFvMWRBVldleDVOcEhQb3d1R3llK0JCaE1ydDl6bFRvSWtub1k1CkpNcUtlQTQ2TVhSOUR0ZCtDRTRQMndLQmdIWkpBTmZrNERXWmtkdUl1NDJDelRreUhxSXg2SDErT0tkN2VkbFkKQUp1a2ZvS3NORWdiMzl3R2dpNE5mRzBPampCRVpjS2duU2VsWmVEZ3BvS2hiRXJ3L1hUQzFPQzh5YzBoVTNBSApvMkhEQ3FHcFJRSGczQnhnZSs2ZlMxMjNPeGI3OGZ6VGdMUHh0MUF6UmZnWnZvUTZhNlVBQTJwSnZHS2MvZjliCllqOFhBb0dBUng0K2VPZkFoZFIyUW5uRVF0K0dMNFZVdTZQTmc0MTQzTkZ1TFhYZkpiOEtTK2lkVC8vR1hmdEQKWUZGTnhDM0tVeHFLRS9pUGxCeExjeTZMZXliOWsxV3VOR3kzTEJvanlBcmlTeXo2QnQzT1c0S0RacE0xN1ZETQo2aDdtVm9Yb3dMaUFJdzJsazJxZXJjbnV3OHRiY1drZjNaZnluN05RR0FVVnlKZUdLQWs9Ci0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURGRENDQWZ5Z0F3SUJBZ0lSQUxyekFuamQrRDF3WUlWTFJHdUlYSmt3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSllYQnBjMmw0TFdOaE1CNFhEVEkyTVRFeE5qRXdNalExTVZvWERUSTNNVEV4TmpFdwpNalExTVZvd0ZERVNNQkFHQTFVRUF4TUpZWEJwYzJsNExXTmhNSUlCSWpBTkJna3Foa2lHOXcwQkFRRUZBQU9DCkFROEFNSUlCQ2dLQ0FRRUFzYzZYUWYrKzRNRTA4ZTR4dXF0dzN2ak84c2FNZHlKaG44ZWsyMHFiME01TlloN2UKeVAweTZaYnNjTWNXTkN5dkV2TzBpbE5qaXlReHBjOVdtNjR0aGpueWp5bXJDT3JkVnEwR2hmQXVEU29Ic0xyUApMNE5MRVZXQlRIalBZY2d6OGVpQzR1bHhoT2R1Uk9uSEJIOXpYeE1icVhTdmo3aWlPSE5VaEJVS3ZtSGhnNnlpCngxWmNteVlHODVKVlNvTCtLTDRKVFVGcmtSeFdkZHJQNkxUYmNORW1uTnRjY0ZnQ2lMNG82T0ZXQTlJU2NqbmUKUnUyT1hKR2IxREpHSG9MSGVTMGpuNURnMEdjSTBIUmFQODJkNENUY01KQllmT3JuMTdlWE9VaGRlc2tGSWJXTApCbXpQcVh2dndXakY5ZFZHVzBqTktJVHd3ZXpqUkJDbSs0TmFZUUlEQVFBQm8yRXdYekFPQmdOVkhROEJBZjhFCkJBTUNBcVF3SFFZRFZSMGxCQll3RkFZSUt3WUJCUVVIQXdFR0NDc0dBUVVGQndNQ01BOEdBMVVkRXdFQi93UUYKTUFNQkFmOHdIUVlEVlIwT0JCWUVGQVBlS2RsVFAwNGNtb09tN3hRejF2WEhLYTYyTUEwR0NTcUdTSWIzRFFFQgpDd1VBQTRJQkFRQmtkUUp5eTgvdHRsZEtwNzdXVEE1T0c1SlhZUzVvRDA5QmdpVzBTbjVhd3ZYeiswM2NGWWUrCndXYkZGeWhrVWJMbGtiSzJUUUkxeWpSK2tEdXJ6enB0eGFmSGplRVpHNW4zQ0RCazkyUDUveFc2eTZZbVg0dUcKV29CQXBQRE40MCtzYWxEc1hsN3dQQ0VVRDVQaytWeEpTb1ZPK2RHdlVTeEwxSWpTci9teU5sMXdRRlRmQzBNbApOL1ozTUJDT0FlazlNVkkzTWpzTllma2VKYkJKYk9EeVQ0dkRNblJVUjBvMS9IZU02M01MbXNLbUpuTksvQ25GCmR4a2w4NCtyVFRvMnEvZWJ6dm55YVV6THJIRzZYbnI5Q2h6aWVWSHhuRVRPVFNMZVVYSnJWZkRkcmxMcW9FRWgKNHhEazNqSjN0WE9LZWFzalpmaC9XMlc4L2NGQ05GWlEKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+
+---
+# Source: apisix/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-apisix-data-plane-tls
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: data-plane
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURvakNDQW9xZ0F3SUJBZ0lRZHQwQ0c2dkc5NzdBdTYxRG9TbFBJREFOQmdrcWhraUc5dzBCQVFzRkFEQVUKTVJJd0VBWURWUVFERXdsaGNHbHphWGd0WTJFd0hoY05Nall4TVRFMk1UQXlORFV4V2hjTk1qY3hNVEUyTVRBeQpORFV4V2pBZk1SMHdHd1lEVlFRREV4UnJlQzFoY0dsemFYZ3RaR0YwWVMxd2JHRnVaVENDQVNJd0RRWUpLb1pJCmh2Y05BUUVCQlFBRGdnRVBBRENDQVFvQ2dnRUJBTVZQNnZmcDVLY1NSbGt2SzUzejU0R2NPank0SHBUK2w5enEKcnh3R2F1eHJvTVRWR1RHUGNEZk1YdkhWMGRXYmhLUDVCV3NTRjV6ZkJGcTFJdzZkTXJxUEYrWVRtais0UUNYTApOYWtlVXlaM0VXV3lzbEVyUm1wdUFvSFV6aVFzbVpFOGYrSHBCNkNHb2hsdG9VNnF0c0Z1Y1N4TDI4NTF4a01ZCmtSZkhQV0xYRHc3QUIvV1RqZ1lIMFhDTEU5Mmp0MytEZTJEcXp5Q0hNZi9aL3lEa0dIYWJWSFpJcDRmRnZTeHcKYjFDZ29DY2RtZTgvemoyRk1BYlgxN3J5L2lraUc4Mk5ORUxIbXlQMUp3YnBUL1JSallIZ3VUUW9Ha3dqN2RiUgpUQkd3MEtyVy93SXBmcjN5SUtzcXV3QVkzUTJxT2RBSis0YkJpcWtHV0NaRVVpWXZROEVDQXdFQUFhT0I1RENCCjRUQU9CZ05WSFE4QkFmOEVCQU1DQmFBd0hRWURWUjBsQkJZd0ZBWUlLd1lCQlFVSEF3RUdDQ3NHQVFVRkJ3TUMKTUF3R0ExVWRFd0VCL3dRQ01BQXdId1lEVlIwakJCZ3dGb0FVQTk0cDJWTS9UaHlhZzZidkZEUFc5Y2NwcnJZdwpnWUFHQTFVZEVRUjVNSGVDRkd0NExXRndhWE5wZUMxa1lYUmhMWEJzWVc1bGdoZHJlQzFoY0dsemFYZ3RaR0YwCllTMXdiR0Z1WlM1cmVJSWJhM2d0WVhCcGMybDRMV1JoZEdFdGNHeGhibVV1YTNndWMzWmpnaWxyZUMxaGNHbHoKYVhndFpHRjBZUzF3YkdGdVpTNXJlQzV6ZG1NdVkyeDFjM1JsY2k1c2IyTmhiREFOQmdrcWhraUc5dzBCQVFzRgpBQU9DQVFFQWtFbVZGQmJpWVB4VzdRV25oMlY1cG9HQS9ydVcvTGFMZ0ZuSmRVdU5lMTBNL3JEa2E2U21BMzFBCkZBU0JRYndWNnJIUm1vZ0hjZi81Y0dvS0Rjck5PTEs4cnkveDJOaGQ4alhaZU9BdFIvQUphOTdVeTdydWc0SHgKayt6WUFsZnUzMWwyM3RaWVFiVkpGS0RrMVRpS25WZnlDaVZ0SGFFcVdvT1Z3emVwTUJZcXpaK3BUTE9qUENMWgpxYm1Rb1M0VEdDd3JpTmc0UzhtdFNlbDRNOVFCMnFqUmJTalJYNmRJVHJHSC9kYi85Z1psZnJvSlAxRHBFMVB3Ckk3TkYwaHZGR3FYZERBZUdqUWhJcy9ERmZUZDBiWXJBcWZteCtLcndPeERVR2NDWVVNVXBaZzQyQUx6RWRtblIKRTQ2SGJDRCtFQ0tQdG1yeHFNTHI2djBPTUpDQnpnPT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBeFUvcTkrbmtweEpHV1M4cm5mUG5nWnc2UExnZWxQNlgzT3F2SEFacTdHdWd4TlVaCk1ZOXdOOHhlOGRYUjFadUVvL2tGYXhJWG5OOEVXclVqRHAweXVvOFg1aE9hUDdoQUpjczFxUjVUSm5jUlpiS3kKVVN0R2FtNENnZFRPSkN5WmtUeC80ZWtIb0lhaUdXMmhUcXEyd1c1eExFdmJ6blhHUXhpUkY4YzlZdGNQRHNBSAo5Wk9PQmdmUmNJc1QzYU8zZjRON1lPclBJSWN4LzluL0lPUVlkcHRVZGtpbmg4VzlMSEJ2VUtDZ0p4Mlo3ei9PClBZVXdCdGZYdXZMK0tTSWJ6WTAwUXNlYkkvVW5CdWxQOUZHTmdlQzVOQ2dhVENQdDF0Rk1FYkRRcXRiL0FpbCsKdmZJZ3F5cTdBQmpkRGFvNTBBbjdoc0dLcVFaWUprUlNKaTlEd1FJREFRQUJBb0lCQUZKa2JWdEp0WHZZZ3p6QgptRWFVYjJNdGdCb1R6bDFzTkxFQTVNOWdsS3lWd3VQK2trOGlOUHR2NFdPOTVDbjlEM1hEU2pKc015VUQ4WmNKCkZaTUlMSU0vdG55U1NmSjZ0M3F3c1A4bVZSVjJXZkxzSEU4TnNaRkd6OUEwTTBKaXgxdWc5a3U1R2NDOEI1dHoKcm95aGQ4QXRKS0FaS3plNjhXZmFMZGhPa0FFaHpjcm1vUFh2a200d0lXdFNtV1I4M1dqTTVDdDByaDZVdE9xNgpEMUp5TW5NaklvWDN0ajZMQlg5cS9MbW1DQWFhbFh6OXBmWWFsNGxtdWJFZmdGRktjaFNuZ2ZBNFUrUjFYd2FBCnJZMm1valNqb2ZmdWpSZ3BDQlc2TzFwM1g2SVh4M2I4SlVPdC8xZkxzb2JHb2M4c0tBV0s5czh3Ly9JRE1FbWQKZ3hYNFpOc0NnWUVBMVlidlJQR0NSK3RsRUkraWV5OXc1S2VsZWVYc0Q2UXUvOE5uakRiWU9paVNweFNoRnk1TgpEdkV6R2pDZ2piZStiRU1wUzF5UnJZcnhHM0FWYUVXMjhrY3FWVjVxSWJoNXo5OU9kOXR6RVRobzZLQjc4WW9uCkNTUVhzN2pOMUJYVkVPbTlicUtNYWJ5aGhRc1REeWoyMEFvMjlPcS9WZFdMOGo3Y0JNMFJBVThDZ1lFQTdJOU0Kd0pqZWh1UVNBODk1N2oyWWtaNE82VkczRUZESERVSW1HemhzUWhZUGVNanBlbmVJeDREUEpQMTVuMjhuMWhnNwo2NXYvcU81WjZFUERnWFhHMVRZOW5aRkREU3ZxWFZEYUJPenZGT3Yrb3JGQmhJT2NZWEtHMko3Q0RHdG5laklBClAvd3BBaUZBUkJuejZJY0hvNmxHUmxFWmU5YzJ4K216ZnhZUGhlOENnWUJFemd3L3pRck1IZ0FkREF1eFlpSWcKckJ6WVlNeG1aZU4zS3dJczNtZGlwanhMZG94S0tmTk93MDVTUENVZ1JYc282Nk5jMDJGbDZJVzA3N01XUEpDdApGVjJBME1HbVNBbUlnRTZLdEw0cGFHSDF3L0RzYmpZUjdmMXRQam1sQTd2NmpUY3JkVm1Gb1BEekxCUmlLRE1QCjZwcTI1UVh1cExkSndoT253R1NnWlFLQmdRRFFkM0F5QWdXSVpoQ2lId0xhdXBscktoa0Y4Q2NkVDdJNnN1S1YKOW1FZzFBUUtjek9kNHgwOGd2MEpJZjgrUzF5VnhZRjRubDdzNWkrQkNjYU9uZFg5S3ZHZG05ZTFFZEJWTDkwUgpuaU1MRXZXeE5mZ0E2V0swVlpNVDdzUWU0YitzNWNkbW03Y2YwMkdwSWgzWityVDJ1MFBjejdkZmRVY25ZWUgzCkt0Ky9MUUtCZ0N5Y0podkdYMmFlb3MvQmRGOUhlTEdZVldWdXVCZkFUcWJpeGdvbFd0M3dHMnA2UFZWSThwdTAKUVd1VGdTRnZIQVhKUytCc0laT2l3MFVtd3RYdG5nRVU3eHZyWFYvUXpZaUhDWUprakR4Zzd0RHlJazRDdkowZgpuVVFoTm01bXdnWmkwVVBWUmxuMXVmS1NFMUNrSVRXdmtjZU5oTEdpdnhxbW9pZ1kzMGFsCi0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURGRENDQWZ5Z0F3SUJBZ0lSQUxyekFuamQrRDF3WUlWTFJHdUlYSmt3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSllYQnBjMmw0TFdOaE1CNFhEVEkyTVRFeE5qRXdNalExTVZvWERUSTNNVEV4TmpFdwpNalExTVZvd0ZERVNNQkFHQTFVRUF4TUpZWEJwYzJsNExXTmhNSUlCSWpBTkJna3Foa2lHOXcwQkFRRUZBQU9DCkFROEFNSUlCQ2dLQ0FRRUFzYzZYUWYrKzRNRTA4ZTR4dXF0dzN2ak84c2FNZHlKaG44ZWsyMHFiME01TlloN2UKeVAweTZaYnNjTWNXTkN5dkV2TzBpbE5qaXlReHBjOVdtNjR0aGpueWp5bXJDT3JkVnEwR2hmQXVEU29Ic0xyUApMNE5MRVZXQlRIalBZY2d6OGVpQzR1bHhoT2R1Uk9uSEJIOXpYeE1icVhTdmo3aWlPSE5VaEJVS3ZtSGhnNnlpCngxWmNteVlHODVKVlNvTCtLTDRKVFVGcmtSeFdkZHJQNkxUYmNORW1uTnRjY0ZnQ2lMNG82T0ZXQTlJU2NqbmUKUnUyT1hKR2IxREpHSG9MSGVTMGpuNURnMEdjSTBIUmFQODJkNENUY01KQllmT3JuMTdlWE9VaGRlc2tGSWJXTApCbXpQcVh2dndXakY5ZFZHVzBqTktJVHd3ZXpqUkJDbSs0TmFZUUlEQVFBQm8yRXdYekFPQmdOVkhROEJBZjhFCkJBTUNBcVF3SFFZRFZSMGxCQll3RkFZSUt3WUJCUVVIQXdFR0NDc0dBUVVGQndNQ01BOEdBMVVkRXdFQi93UUYKTUFNQkFmOHdIUVlEVlIwT0JCWUVGQVBlS2RsVFAwNGNtb09tN3hRejF2WEhLYTYyTUEwR0NTcUdTSWIzRFFFQgpDd1VBQTRJQkFRQmtkUUp5eTgvdHRsZEtwNzdXVEE1T0c1SlhZUzVvRDA5QmdpVzBTbjVhd3ZYeiswM2NGWWUrCndXYkZGeWhrVWJMbGtiSzJUUUkxeWpSK2tEdXJ6enB0eGFmSGplRVpHNW4zQ0RCazkyUDUveFc2eTZZbVg0dUcKV29CQXBQRE40MCtzYWxEc1hsN3dQQ0VVRDVQaytWeEpTb1ZPK2RHdlVTeEwxSWpTci9teU5sMXdRRlRmQzBNbApOL1ozTUJDT0FlazlNVkkzTWpzTllma2VKYkJKYk9EeVQ0dkRNblJVUjBvMS9IZU02M01MbXNLbUpuTksvQ25GCmR4a2w4NCtyVFRvMnEvZWJ6dm55YVV6THJIRzZYbnI5Q2h6aWVWSHhuRVRPVFNMZVVYSnJWZkRkcmxMcW9FRWgKNHhEazNqSjN0WE9LZWFzalpmaC9XMlc4L2NGQ05GWlEKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+
+---
+# Source: apisix/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-apisix-ingress-controller-tls
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: ingress-controller
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUR6ekNDQXJlZ0F3SUJBZ0lSQU1XWnNiK2lEQkh5NUNUMldQaGI0ejh3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSllYQnBjMmw0TFdOaE1CNFhEVEkyTVRFeE5qRXdNalExTVZvWERUSTNNVEV4TmpFdwpNalExTVZvd0p6RWxNQ01HQTFVRUF4TWNhM2d0WVhCcGMybDRMV2x1WjNKbGMzTXRZMjl1ZEhKdmJHeGxjakNDCkFTSXdEUVlKS29aSWh2Y05BUUVCQlFBRGdnRVBBRENDQVFvQ2dnRUJBTFZacmNTVGhBK0dwUi9sRGlPbmZUMjEKc1hZMTRzSjBuYnV6Y1dyRVJGQ0ZNd2Y2bVBScTJGcEJFd21TaDdpeWM1am01SUNkQnd3U2c4R0NRSmFlZUc3bwpSQ1MvSlZ6aFNPaXpIbk9QTFZOZ3Jxb2xUV3UzL1BIVFQ5VGNNQi9zdXZwZUVRSnQ5eUZHUCs4eGpzYkswYWwzCjh3cnNZSVQzdlhXN2M4Q3ZyU3pPUzJTeEdtMzZsK0NvSUhEZENWWjV0azhYVHo5a1ZBWGVJd3NzSE9jdWxiUHQKa2xiNzZXLytka1dJMGk0N2JjckNQTmNmWXlRS1RKMTUxN1kwVVNBSFgxcDl0MmhYNkI1L3ZQc0NNT0RBa0w5RQpZOEhlbytSMUN2dDVaaWxyY2E2WkxibmVoazNOL1hzdzNvN0FNWGdBbGVKZkJnYVJSK0NWQjZOYWEwWTQrRUVDCkF3RUFBYU9DQVFjd2dnRURNQTRHQTFVZER3RUIvd1FFQXdJRm9EQWRCZ05WSFNVRUZqQVVCZ2dyQmdFRkJRY0QKQVFZSUt3WUJCUVVIQXdJd0RBWURWUjBUQVFIL0JBSXdBREFmQmdOVkhTTUVHREFXZ0JRRDNpblpVejlPSEpxRApwdThVTTliMXh5bXV0akNCb2dZRFZSMFJCSUdhTUlHWGdoeHJlQzFoY0dsemFYZ3RhVzVuY21WemN5MWpiMjUwCmNtOXNiR1Z5Z2g5cmVDMWhjR2x6YVhndGFXNW5jbVZ6Y3kxamIyNTBjbTlzYkdWeUxtdDRnaU5yZUMxaGNHbHoKYVhndGFXNW5jbVZ6Y3kxamIyNTBjbTlzYkdWeUxtdDRMbk4yWTRJeGEzZ3RZWEJwYzJsNExXbHVaM0psYzNNdApZMjl1ZEhKdmJHeGxjaTVyZUM1emRtTXVZMngxYzNSbGNpNXNiMk5oYkRBTkJna3Foa2lHOXcwQkFRc0ZBQU9DCkFRRUFKc0g0Q3UrbWJaeGRIVjFEN0RrUEFXdzM2R3hYQVRmb1d0MHVjdWFBcW5Oa1FPTjNDd0dMTitWb050UnAKNVRSbmxtYmw2MkllMm9TWU4wU05FMVZMRjRCa0FPR2k1Ulc5akcyT0lKMWtGczRIMUNKekZLVlpxRUo5NGNCdgpxSjhUNjE3TlRFWjhoY2hNQ3pENkErNXRyVzZjZnJuNmRVRWJKZW9jSjcyZkJrbWU0YjFaaUZEeGViNkdLUFJ2Cmk0UEFReHFkNEY5bUdRN2JjRE81enVMOG9ISFRvWG5QVHEycjJ6Q25pL3BidkVJV0U0ZU9nM2ZlYjdrMmtubXMKSXk0cFZBYU5iZy90Qmk1YUZNYnlkUnJISGxYL0xQMmhCYzBCclNxUWR0M09ROXNuQUlUbEpuSldOVmhNQVFXVApYdVAyajRHRkx4ZzdEVnhNOTFlcTlTT1Z1dz09Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFcEFJQkFBS0NBUUVBdFZtdHhKT0VENGFsSCtVT0k2ZDlQYld4ZGpYaXduU2R1N054YXNSRVVJVXpCL3FZCjlHcllXa0VUQ1pLSHVMSnptT2JrZ0owSERCS0R3WUpBbHA1NGJ1aEVKTDhsWE9GSTZMTWVjNDh0VTJDdXFpVk4KYTdmODhkTlAxTnd3SCt5NitsNFJBbTMzSVVZLzd6R094c3JScVhmekN1eGdoUGU5ZGJ0endLK3RMTTVMWkxFYQpiZnFYNEtnZ2NOMEpWbm0yVHhkUFAyUlVCZDRqQ3l3YzV5NlZzKzJTVnZ2cGIvNTJSWWpTTGp0dHlzSTgxeDlqCkpBcE1uWG5YdGpSUklBZGZXbjIzYUZmb0huKzgrd0l3NE1DUXYwUmp3ZDZqNUhVSyszbG1LV3R4cnBrdHVkNkcKVGMzOWV6RGVqc0F4ZUFDVjRsOEdCcEZINEpVSG8xcHJSamo0UVFJREFRQUJBb0lCQUFHQ3g4SFZnTW9vVXdQYgpBcTBsWGhPL2ljVDBXZmxJdzIrbTVSRUFwWmtPSXdpeis4WTloYVBxMnQrL2lzWHRKcTFsYnczclFQM0d3YlpCCkFZeS9zVDByVGpZSUthV0djdmNOVnZtYmZjTXVFUVoxM1JsQ3BTYlduZG1tSS9pQUhtYXJsZlN4T2RmYkgvazgKTG5aVmhqMmxOQzhwSFB5K202TjVkbE5xbzBTMlI2OXJ4VlZsRUVGS2s2TDRzWGNaWjFHYWs1Rmcya2cwV3BKZQpRYnkwOU9Qd1FSMHRxcVQyTGdlK3JTb1o1S2NzeHl3RCtuSWN0RU9mZU9mM3Rhd0VJelNpM0l5aEgzQlE4U045ClkrMS92WTVXcGM1a2tBN1A4cDZhYVUvNGZVWWN0RnFLdWErTHlxUzVzVXJ3RzViZTg0b2UxM2oxMis1cXREaVIKTVY4emtZa0NnWUVBMThNa0QxVXVxR1M3bHFodHlZUm5pdGMyUU4yREtqMW9tRHdWYmhzZkNaaWxwdjdKbm5GOQpYYmRmckVhVWl0TFd0ZXRKY2tYRFFuZ0NGb3UrNnFXeTd1cUFzNWltbFNpNXBBVEN0UklyV2NRMGxYZkFMSHZFCmxhSjYyMjNBUlF3MFZpazh3MURMcEs1ZCtPY29GdXJ0NElmSExtL0pSa0IyWUNWOHh1Qzc5cDhDZ1lFQTF5dW0KOGl0ZGNwbUtsRTlRR1hpVVVYRmRPWW9CTklwRldxVndwOGY4Q3pmUVZaTG9TNk1vZS8xclRPeklTbzQ1TWlkUApvUjV4RDU2Tzh5REs1eE5FM05ucmxIWFRET1MzV1haNEJUeHo1a3lNZExlcENmelpEQkJPU2RuRTJPVDdtUmNvCnNCdEM5aGlmVUVLWnUyR3ZIZUNDZHhpQVVpUUtxYlYzZFZNN0JSOENnWUFMREhjZ1FlQnR4eHJFRUVQdStkVEQKaTFtLzRKZ0M1Ym9oY1pJM1hUUXRyWjl0K2NZaFV2WjBnaHRvR3dVb1JydXYvU2g1clpEZUtuOFE0SDhhVFBubwp1aUYxRVBBVzIwc0dWeWdSVmFqYW8rMTlhZkJ4VnJVdVpHK2VKUFNmbEl4cGpSc0xkV3U0TnlXZ3hWV01OdU9QCmgrUnZRRkl5UXNMTkVaNWVJTXYvU1FLQmdRQ0dBQXR5R1l1U3lRaENvTG96Z3FKcnJmdnV6NEU4cFRmWDRkd3MKd1NDNEk4UTg1c2FBQkZZOEVYQjNjYWF5dDZ2ckRneExQTmdRY0NCNlRWdlBXSEswVDRxazVGUFJYY2JKa2p2ZwpsdXRlNnlFMXR3TXcweVNnbks4RTB2Z0NVMmhVeU5Wd0J5cEdkTU1TaXNlT3FLRVVMRE5UMUJCbUYwZ0V0SngyCmxxVFU1UUtCZ1FDbVZXaWtITEpFL1VwTlpZell6SUpncTZGT1RxaDNBOHRuSmkrQnk5YXlSQmlKS0syQlJpZ0gKMGg2MDRIYmtVQk51Z1pyOWpxdGtNVytoRE5PRXhuT2tONVdoUStTV2pJY1JtY3p5NU5HZUVQcllGTG4rUkJjaApYdDF0cXBiOW95VnRlYVJST2RqaEJpTkV2OGZZRXhZUVRDL3VHbDl4L0xoZzEzTFgyOXFCZWc9PQotLS0tLUVORCBSU0EgUFJJVkFURSBLRVktLS0tLQo=
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURGRENDQWZ5Z0F3SUJBZ0lSQUxyekFuamQrRDF3WUlWTFJHdUlYSmt3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSllYQnBjMmw0TFdOaE1CNFhEVEkyTVRFeE5qRXdNalExTVZvWERUSTNNVEV4TmpFdwpNalExTVZvd0ZERVNNQkFHQTFVRUF4TUpZWEJwYzJsNExXTmhNSUlCSWpBTkJna3Foa2lHOXcwQkFRRUZBQU9DCkFROEFNSUlCQ2dLQ0FRRUFzYzZYUWYrKzRNRTA4ZTR4dXF0dzN2ak84c2FNZHlKaG44ZWsyMHFiME01TlloN2UKeVAweTZaYnNjTWNXTkN5dkV2TzBpbE5qaXlReHBjOVdtNjR0aGpueWp5bXJDT3JkVnEwR2hmQXVEU29Ic0xyUApMNE5MRVZXQlRIalBZY2d6OGVpQzR1bHhoT2R1Uk9uSEJIOXpYeE1icVhTdmo3aWlPSE5VaEJVS3ZtSGhnNnlpCngxWmNteVlHODVKVlNvTCtLTDRKVFVGcmtSeFdkZHJQNkxUYmNORW1uTnRjY0ZnQ2lMNG82T0ZXQTlJU2NqbmUKUnUyT1hKR2IxREpHSG9MSGVTMGpuNURnMEdjSTBIUmFQODJkNENUY01KQllmT3JuMTdlWE9VaGRlc2tGSWJXTApCbXpQcVh2dndXakY5ZFZHVzBqTktJVHd3ZXpqUkJDbSs0TmFZUUlEQVFBQm8yRXdYekFPQmdOVkhROEJBZjhFCkJBTUNBcVF3SFFZRFZSMGxCQll3RkFZSUt3WUJCUVVIQXdFR0NDc0dBUVVGQndNQ01BOEdBMVVkRXdFQi93UUYKTUFNQkFmOHdIUVlEVlIwT0JCWUVGQVBlS2RsVFAwNGNtb09tN3hRejF2WEhLYTYyTUEwR0NTcUdTSWIzRFFFQgpDd1VBQTRJQkFRQmtkUUp5eTgvdHRsZEtwNzdXVEE1T0c1SlhZUzVvRDA5QmdpVzBTbjVhd3ZYeiswM2NGWWUrCndXYkZGeWhrVWJMbGtiSzJUUUkxeWpSK2tEdXJ6enB0eGFmSGplRVpHNW4zQ0RCazkyUDUveFc2eTZZbVg0dUcKV29CQXBQRE40MCtzYWxEc1hsN3dQQ0VVRDVQaytWeEpTb1ZPK2RHdlVTeEwxSWpTci9teU5sMXdRRlRmQzBNbApOL1ozTUJDT0FlazlNVkkzTWpzTllma2VKYkJKYk9EeVQ0dkRNblJVUjBvMS9IZU02M01MbXNLbUpuTksvQ25GCmR4a2w4NCtyVFRvMnEvZWJ6dm55YVV6THJIRzZYbnI5Q2h6aWVWSHhuRVRPVFNMZVVYSnJWZkRkcmxMcW9FRWgKNHhEazNqSjN0WE9LZWFzalpmaC9XMlc4L2NGQ05GWlEKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+
+---
+# Source: apisix/templates/control-plane/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-apisix-control-plane-default
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: control-plane
+data:
+  config.yaml: |
+    
+    nginx_config:
+      error_log: /dev/stderr
+      stream:
+        access_log: /dev/stdout
+      http:
+        access_log: /dev/stdout
+      http_configuration_snippet: |
+        proxy_buffering off;
+    apisix:
+      control:
+        ip: 0.0.0.0
+        port: 9090
+    deployment:
+      role: control_plane
+      role_control_plane:
+          config_provider: etcd
+          conf_server:
+            listen: 0.0.0.0:9280
+            cert: /bitnami/certs/tls.crt
+            cert_key: /bitnami/certs/tls.key
+      etcd:
+        host:
+          - http://kx-etcd-0.kx-etcd-headless:2379
+          - http://kx-etcd-1.kx-etcd-headless:2379
+          - http://kx-etcd-2.kx-etcd-headless:2379
+        prefix: /apisix
+        timeout: 30
+        use_grpc: false
+        startup_retry: 60
+      certs:
+        cert: /bitnami/certs/tls.crt
+        cert_key: /bitnami/certs/tls.key
+        client_ca_cert: /bitnami/certs/ca.crt
+      admin:
+        https_admin: true
+        admin_api_mtls:
+          admin_ssl_cert: /bitnami/certs/tls.crt
+          admin_ssl_cert_key: /bitnami/certs/tls.key
+        allow_admin:
+          - 0.0.0.0/0
+        admin_key:
+          - name: admin
+            key: "{{APISIX_ADMIN_API_TOKEN}}"
+            role: admin
+          - name: viewer
+            key: "{{APISIX_VIEWER_API_TOKEN}}"
+            role: viewer
+        admin_listen:
+            port: 9180
+        enable_admin_cors: true         # Admin API support CORS response headers.
+        enable_admin_ui: true
+    discovery:
+      kubernetes:
+        service:
+          schema: https #default https
+          # apiserver host, options [ipv4, ipv6, domain, environment variable]
+          host: ${KUBERNETES_SERVICE_HOST}
+          # apiserver port, options [port number, environment variable]
+          port: ${KUBERNETES_SERVICE_PORT}
+        client:
+          # serviceaccount token or token_file
+          token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+        default_weight: 50 # weight assigned to each discovered endpoint. default 50, minimum 0
+    
+
+---
+# Source: apisix/templates/data-plane/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-apisix-data-plane-default
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: data-plane
+data:
+  00_default_config.yaml: |
+    
+    apisix:
+      node_listen: 9080
+      enable_admin: false
+      ssl:
+        enable: true
+        listen:
+          - port: 9443
+        ssl_trusted_certificate: /bitnami/certs/ca.crt
+      enable_http2: true
+      control:
+        ip: 0.0.0.0
+        port: 9090
+    nginx_config:
+      error_log: /dev/stderr
+      stream:
+        access_log: /dev/stdout
+      http:
+        access_log: /dev/stdout
+      http_configuration_snippet: |
+        proxy_buffering off;
+    deployment:
+      role: data_plane
+      role_data_plane:
+        config_provider: etcd
+        control_plane:
+          host:
+            - https://kx-apisix-control-plane:9280
+          prefix: /apisix
+          timeout: 30
+      etcd:
+        host:
+          - http://kx-etcd-0.kx-etcd-headless:2379
+          - http://kx-etcd-1.kx-etcd-headless:2379
+          - http://kx-etcd-2.kx-etcd-headless:2379
+        prefix: /apisix
+        timeout: 30
+        use_grpc: false
+        startup_retry: 60
+      certs:
+        cert: /bitnami/certs/tls.crt
+        cert_key: /bitnami/certs/tls.key
+        client_ca_cert: /bitnami/certs/ca.crt
+    discovery:
+      kubernetes:
+        service:
+          # apiserver schema, options [http, https]
+          schema: https #default https
+    
+          # apiserver host, options [ipv4, ipv6, domain, environment variable]
+          host: ${KUBERNETES_SERVICE_HOST} #default ${KUBERNETES_SERVICE_HOST}
+    
+          # apiserver port, options [port number, environment variable]
+          port: ${KUBERNETES_SERVICE_PORT}  #default ${KUBERNETES_SERVICE_PORT}
+    
+        client:
+          # serviceaccount token or token_file
+          token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+    
+        default_weight: 50 # weight assigned to each discovered endpoint. default 50, minimum 0
+    
+
+---
+# Source: apisix/templates/ingress-controller/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-apisix-ingress-controller-default
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 1.8.4
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: ingress-controller
+data:
+  config.yaml: |
+    # log options
+    log_level: "info"
+    log_output: "stderr"
+    https_listen: ":8443"
+    cert_file: "/bitnami/certs/tls.crt"
+    key_file: "/bitnami/certs/tls.key"
+    http_listen: ":8080"
+    ingress_publish_service: "kx/kx-apisix-data-plane"
+    enable_profiling: true
+    apisix-resource-sync-interval: 1h
+    kubernetes:
+      kubeconfig: ""
+      resync_interval: "6h"
+      election_id: "kx-apisix-ingress-controller-leader"
+      ingress_class: "apisix"
+      ingress_version: "networking/v1"
+      watch_endpointslices: false
+      apisix_route_version: "apisix.apache.org/v2"
+      enable_gateway_api: false
+      apisix_version: "apisix.apache.org/v2"
+      plugin_metadata_cm: ""
+    apisix:
+      admin_api_version: "v3"
+      default_cluster_base_url: https://kx-apisix-control-plane:9180/apisix/admin
+      default_cluster_admin_key: "{{APISIX_ADMIN_API_TOKEN}}"
+      default_cluster_name: "default"
+    
+
+---
+# Source: apisix/templates/control-plane/clusterroles.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-apisix-kx-control-plane
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: control-plane
+rules:
+  - apiGroups: [""]
+    resources: ["endpoints"]
+    verbs: ["get", "list", "watch"]
+
+---
+# Source: apisix/templates/data-plane/clusterroles.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-apisix-kx-data-plane
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: data-plane
+rules:
+  - apiGroups: [""]
+    resources: ["endpoints"]
+    verbs: ["get", "list", "watch"]
+
+---
+# Source: apisix/templates/ingress-controller/clusterroles.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-apisix-kx-ingress-controller
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 1.8.4
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: ingress-controller
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - events
+    verbs:
+      - "*"
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+      - endpoints
+      - pods
+      - services
+      - secrets
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - namespaces
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - extensions
+    resources:
+      - ingresses
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - extensions
+    resources:
+      - ingresses/status
+    verbs:
+      - update
+  - apiGroups:
+      - networking.k8s.io
+    resources:
+      - ingresses
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - networking.k8s.io
+    resources:
+      - ingresses/status
+    verbs:
+      - update
+  - apiGroups:
+      - apisix.apache.org
+    resources:
+      - apisixroutes
+      - apisixroutes/status
+      - apisixupstreams
+      - apisixupstreams/status
+      - apisixtlses
+      - apisixtlses/status
+      - apisixclusterconfigs
+      - apisixclusterconfigs/status
+      - apisixconsumers
+      - apisixconsumers/status
+      - apisixpluginconfigs
+      - apisixpluginconfigs/status
+      - apisixglobalrules
+      - apisixglobalrules/status
+    verbs:
+      - '*'
+  - apiGroups:
+      - coordination.k8s.io
+    resources:
+      - leases
+    verbs:
+      - '*'
+  - apiGroups:
+      - discovery.k8s.io
+    resources:
+      - endpointslices
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - gateway.networking.k8s.io
+    resources:
+      - httproutes
+      - tlsroutes
+      - gateways
+      - gatewayclasses
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - gateway.networking.k8s.io
+    resources:
+      - httproutes/status
+      - tlsroutes/status
+      - gateways/status
+      - gatewayclasses/status
+    verbs:
+      - update
+
+---
+# Source: apisix/templates/control-plane/clusterrolebinding.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-apisix-kx-control-plane
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: control-plane
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kx-apisix-kx-control-plane
+subjects:
+  - kind: ServiceAccount
+    name: kx-apisix-control-plane
+    namespace: "kx"
+
+---
+# Source: apisix/templates/data-plane/clusterrolebinding.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-apisix-kx-data-plane
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: data-plane
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kx-apisix-kx-data-plane
+subjects:
+  - kind: ServiceAccount
+    name: kx-apisix-data-plane
+    namespace: "kx"
+
+---
+# Source: apisix/templates/ingress-controller/clusterrolebinding.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-apisix-kx-ingress-controller
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 1.8.4
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: ingress-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kx-apisix-kx-ingress-controller
+subjects:
+  - kind: ServiceAccount
+    name: kx-apisix-ingress-controller
+    namespace: "kx"
+
+---
+# Source: apisix/charts/etcd/templates/svc-headless.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-etcd-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+  annotations:
+    service.alpha.kubernetes.io/tolerate-unready-endpoints: "true"
+spec:
+  type: ClusterIP
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: client
+      port: 2379
+      targetPort: client
+    - name: peer
+      port: 2380
+      targetPort: peer
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/component: etcd
+
+---
+# Source: apisix/charts/etcd/templates/svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: "client"
+      port: 2379
+      targetPort: client
+      nodePort: null
+    - name: "peer"
+      port: 2380
+      targetPort: peer
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/component: etcd
+
+---
+# Source: apisix/templates/control-plane/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-apisix-control-plane
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: control-plane
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: https-admin-api
+      port: 9180
+      protocol: TCP
+      nodePort: null
+      targetPort: https-admin-api
+    - name: https-cfg-srv
+      port: 9280
+      protocol: TCP
+      nodePort: null
+      targetPort: https-cfg-srv
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: control-plane
+
+---
+# Source: apisix/templates/data-plane/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-apisix-data-plane
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: data-plane
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 80
+      protocol: TCP
+      nodePort: null
+      targetPort: http
+    - name: https
+      port: 443
+      protocol: TCP
+      nodePort: null
+      targetPort: https
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: data-plane
+
+---
+# Source: apisix/templates/ingress-controller/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-apisix-ingress-controller
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 1.8.4
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: ingress-controller
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 80
+      protocol: TCP
+      nodePort: null
+      targetPort: http
+    - name: https
+      port: 443
+      protocol: TCP
+      nodePort: null
+      targetPort: https
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: ingress-controller
+
+---
+# Source: apisix/templates/control-plane/dep-ds.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-apisix-control-plane
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: control-plane
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: apisix
+      app.kubernetes.io/part-of: apisix
+      app.kubernetes.io/component: control-plane
+  template:
+    metadata:
+      annotations:
+        checksum/config: 52a8d40f26da548f5464b536422e01b5db6b37826f6899de237b1e68171b06c3
+        checksum/config-extra: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+        checksum/secret: 76668b1b60bd012c2f4adf6c5e335cc424a1bad512b65997ffa591b3a867bc55
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: apisix
+        app.kubernetes.io/version: 3.13.0
+        helm.sh/chart: apisix-6.0.0
+        app.kubernetes.io/part-of: apisix
+        app.kubernetes.io/component: control-plane
+    spec:
+      serviceAccountName: kx-apisix-control-plane
+      dnsPolicy: "ClusterFirst"
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: apisix
+                    app.kubernetes.io/component: control-plane
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: wait-for-etcd
+          image: docker.io/bitnami/os-shell:12-debian-12-r50
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -ec
+            - |
+              #!/bin/bash
+              retry_while() {
+                local -r cmd="${1:?cmd is missing}"
+                local -r retries="${2:-12}"
+                local -r sleep_time="${3:-5}"
+                local return_value=1
+        
+                read -r -a command <<< "$cmd"
+                for ((i = 1 ; i <= retries ; i+=1 )); do
+                    "${command[@]}" && return_value=0 && break
+                    sleep "$sleep_time"
+                done
+                return $return_value
+              }
+        
+              etcd_hosts=(
+                "http://kx-etcd:2379"
+              )
+        
+              check_etcd() {
+                  local curl_options=()
+        
+                  local -r etcd_host="${1:-?missing etcd}"
+                  if curl "${curl_options[@]}" --max-time 5 "${etcd_host}/version" | grep etcdcluster; then
+                     return 0
+                  else
+                     return 1
+                  fi
+              }
+        
+              for host in "${etcd_hosts[@]}"; do
+                  echo "Checking connection to $host"
+                  if retry_while "check_etcd $host"; then
+                      echo "Connected to $host"
+                  else
+                      echo "Error connecting to $host"
+                      exit 1
+                  fi
+              done
+        
+              echo "Connection success"
+              exit 0
+        # This init container renders and merges the APISIX configuration files, as well
+        # as preparing the Nginx server. We need to use a volume because we're working with
+        # ReadOnlyRootFilesystem
+        - name: render-conf
+          image: docker.io/bitnami/os-shell:12-debian-12-r50
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -ec
+            - |
+              #!/bin/bash
+              # Build final config.yaml with the sections of the different files
+              export APISIX_ADMIN_API_TOKEN="$(< $APISIX_ADMIN_API_TOKEN_FILE)"
+              export APISIX_VIEWER_API_TOKEN="$(< $APISIX_VIEWER_API_TOKEN_FILE)"
+              find /bitnami/apisix/conf -type f -name *.yaml -print0 | sort -z | xargs -0 yq eval-all '. as $item ireduce ({}; . * $item )' > /bitnami/apisix/rendered-conf/pre-render-config.yaml
+              render-template /bitnami/apisix/rendered-conf/pre-render-config.yaml > /bitnami/apisix/rendered-conf/config.yaml
+              chmod 644 /bitnami/apisix/rendered-conf/config.yaml
+              rm /bitnami/apisix/rendered-conf/pre-render-config.yaml
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: APISIX_ADMIN_API_TOKEN_FILE
+              value: /opt/bitnami/apisix/secrets/admin-token
+            - name: APISIX_VIEWER_API_TOKEN_FILE
+              value: /opt/bitnami/apisix/secrets/viewer-token
+          envFrom:
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /bitnami/apisix/rendered-conf
+              subPath: app-conf-dir
+            - name: config
+              mountPath: /bitnami/apisix/conf/00_default
+            - name: apisix-secrets
+              mountPath: /opt/bitnami/apisix/secrets
+            - name: certs
+              mountPath: /bitnami/certs
+        # This init container renders and merges the APISIX configuration files, as well
+        # as preparing the Nginx server. We need to use a volume because we're working with
+        # ReadOnlyRootFilesystem
+        - name: prepare-apisix-dirs
+          image: docker.io/bitnami/apisix:3.13.0-debian-12-r4
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -ec
+            - |
+              #!/bin/bash
+              cp -R /opt/bitnami/apisix/conf /usr/local/apisix
+              ln -sf /opt/bitnami/apisix/deps /usr/local/apisix
+              ln -sf /opt/bitnami/apisix/ui /usr/local/apisix
+              ln -sf /opt/bitnami/apisix/openresty/luajit/share/lua/*/apisix /usr/local/apisix
+              mkdir -p /usr/local/apisix/logs
+              export APISIX_ADMIN_API_TOKEN="$(< $APISIX_ADMIN_API_TOKEN_FILE)"
+              export APISIX_VIEWER_API_TOKEN="$(< $APISIX_VIEWER_API_TOKEN_FILE)"
+              # Build final config.yaml with the sections of the different files
+              cp /bitnami/apisix/rendered-conf/config.yaml /usr/local/apisix/conf/
+              chmod 644 /usr/local/apisix/conf/config.yaml
+              apisix init
+              apisix init_etcd
+              # The path is hardcoded in the conf so we need to copy them to the server folder
+              cp /bitnami/certs/tls.crt /usr/local/apisix/conf/cert/ssl_PLACE_HOLDER.crt
+              cp /bitnami/certs/tls.key /usr/local/apisix/conf/cert/ssl_PLACE_HOLDER.key
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: APISIX_ADMIN_API_TOKEN_FILE
+              value: /opt/bitnami/apisix/secrets/admin-token
+            - name: APISIX_VIEWER_API_TOKEN_FILE
+              value: /opt/bitnami/apisix/secrets/viewer-token
+          envFrom:
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /usr/local/apisix
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /bitnami/apisix/rendered-conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: apisix-secrets
+              mountPath: /opt/bitnami/apisix/secrets
+            - name: certs
+              mountPath: /bitnami/certs
+      containers:
+        - name: apisix
+          image: docker.io/bitnami/apisix:3.13.0-debian-12-r4
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -c
+          args:
+            - |
+              #!/bin/bash
+              # Clean up UDS file before starting APISIX
+              echo "Checking for existing UDS file..."
+              UDS_FILE="/usr/local/apisix/logs/worker_events.sock"
+              if [ -e "$UDS_FILE" ]; then
+                  echo "Found existing UDS file: $UDS_FILE - removing it"
+                  rm -f "$UDS_FILE"
+                  echo "UDS file removed successfully"
+              else
+                  echo "No existing UDS file found at: $UDS_FILE"
+              fi
+              
+              # Start OpenResty
+              exec openresty -p /usr/local/apisix -g "daemon off;"
+          env:
+          envFrom:
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            - name: https-admin-api
+              containerPort: 9180
+            - name: https-cfg-srv
+              containerPort: 9280
+            - name: http-control
+              containerPort: 9090
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: http-control
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /v1/healthcheck
+              port: http-control
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /usr/local/apisix
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: certs
+              mountPath: /bitnami/certs
+      volumes:
+        - name: config
+          configMap:
+            name: kx-apisix-control-plane-default
+        - name: apisix-secrets
+          projected:
+            sources:
+              - secret:
+                  name: kx-apisix-control-plane-api-token
+        - name: certs
+          secret:
+            secretName: kx-apisix-control-plane-tls
+        - name: empty-dir
+          emptyDir: {}
+
+---
+# Source: apisix/templates/data-plane/dep-ds.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-apisix-data-plane
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 3.13.0
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: data-plane
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: apisix
+      app.kubernetes.io/part-of: apisix
+      app.kubernetes.io/component: data-plane
+  template:
+    metadata:
+      annotations:
+        checksum/config: ee3a1a2414c2a52b1bf5b657ef033e877095f2737e8c80f1bcf4d1eb1f36e5f8
+        checksum/config-extra: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+        checksum/secret: 7e196b66941028c2305093c94eb0837141733208a6f5461d4872a4fba66715be
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: apisix
+        app.kubernetes.io/version: 3.13.0
+        helm.sh/chart: apisix-6.0.0
+        app.kubernetes.io/part-of: apisix
+        app.kubernetes.io/component: data-plane
+    spec:
+      serviceAccountName: kx-apisix-data-plane
+      dnsPolicy: "ClusterFirst"
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: apisix
+                    app.kubernetes.io/component: data-plane
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: wait-for-control-plane
+          image: docker.io/bitnami/os-shell:12-debian-12-r50
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -ec
+            - |
+              #!/bin/bash
+              retry_while() {
+                local -r cmd="${1:?cmd is missing}"
+                local -r retries="${2:-12}"
+                local -r sleep_time="${3:-5}"
+                local return_value=1
+        
+                read -r -a command <<< "$cmd"
+                for ((i = 1 ; i <= retries ; i+=1 )); do
+                    "${command[@]}" && return_value=0 && break
+                    sleep "$sleep_time"
+                done
+                return $return_value
+              }
+        
+              host="https://kx-apisix-control-plane:9180"
+        
+              check_control_plane() {
+                  if curl --max-time 5 -k -I "$host"; then
+                     return 0
+                  else
+                     return 1
+                  fi
+              }
+        
+              echo "Checking connection to $host"
+              if retry_while "check_control_plane"; then
+                  echo "Connected to $host"
+              else
+                  echo "Error connecting to $host"
+                  exit 1
+              fi
+        
+              echo "Connection success"
+              exit 0
+        # This init container renders and merges the APISIX configuration files, as well
+        # as preparing the Nginx server. We need to use a volume because we're working with
+        # ReadOnlyRootFilesystem
+        - name: render-conf
+          image: docker.io/bitnami/os-shell:12-debian-12-r50
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -ec
+            - |
+              #!/bin/bash
+              # Build final config.yaml with the sections of the different files
+              export APISIX_ADMIN_API_TOKEN="$(< $APISIX_ADMIN_API_TOKEN_FILE)"
+              export APISIX_VIEWER_API_TOKEN="$(< $APISIX_VIEWER_API_TOKEN_FILE)"
+              find /bitnami/apisix/conf -type f -name *.yaml -print0 | sort -z | xargs -0 yq eval-all '. as $item ireduce ({}; . * $item )' > /bitnami/apisix/rendered-conf/pre-render-config.yaml
+              render-template /bitnami/apisix/rendered-conf/pre-render-config.yaml > /bitnami/apisix/rendered-conf/config.yaml
+              chmod 644 /bitnami/apisix/rendered-conf/config.yaml
+              rm /bitnami/apisix/rendered-conf/pre-render-config.yaml
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: APISIX_ADMIN_API_TOKEN_FILE
+              value: /opt/bitnami/apisix/secrets/admin-token
+            - name: APISIX_VIEWER_API_TOKEN_FILE
+              value: /opt/bitnami/apisix/secrets/viewer-token
+          envFrom:
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /bitnami/apisix/rendered-conf
+              subPath: app-conf-dir
+            - name: config
+              mountPath: /bitnami/apisix/conf/00_default
+            - name: apisix-secrets
+              mountPath: /opt/bitnami/apisix/secrets
+            - name: certs
+              mountPath: /bitnami/certs
+        # This init container renders and merges the APISIX configuration files, as well
+        # as preparing the Nginx server. We need to use a volume because we're working with
+        # ReadOnlyRootFilesystem
+        - name: prepare-apisix-dirs
+          image: docker.io/bitnami/apisix:3.13.0-debian-12-r4
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -ec
+            - |
+              #!/bin/bash
+              cp -R /opt/bitnami/apisix/conf /usr/local/apisix
+              ln -sf /opt/bitnami/apisix/deps /usr/local/apisix
+              ln -sf /opt/bitnami/apisix/ui /usr/local/apisix
+              ln -sf /opt/bitnami/apisix/openresty/luajit/share/lua/*/apisix /usr/local/apisix
+              mkdir -p /usr/local/apisix/logs
+              export APISIX_ADMIN_API_TOKEN="$(< $APISIX_ADMIN_API_TOKEN_FILE)"
+              export APISIX_VIEWER_API_TOKEN="$(< $APISIX_VIEWER_API_TOKEN_FILE)"
+              # Build final config.yaml with the sections of the different files
+              cp /bitnami/apisix/rendered-conf/config.yaml /usr/local/apisix/conf/
+              chmod 644 /usr/local/apisix/conf/config.yaml
+              apisix init
+              # The path is hardcoded in the conf so we need to copy them to the server folder
+              cp /bitnami/certs/tls.crt /usr/local/apisix/conf/cert/ssl_PLACE_HOLDER.crt
+              cp /bitnami/certs/tls.key /usr/local/apisix/conf/cert/ssl_PLACE_HOLDER.key
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: APISIX_ADMIN_API_TOKEN_FILE
+              value: /opt/bitnami/apisix/secrets/admin-token
+            - name: APISIX_VIEWER_API_TOKEN_FILE
+              value: /opt/bitnami/apisix/secrets/viewer-token
+          envFrom:
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /usr/local/apisix
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /bitnami/apisix/rendered-conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: apisix-secrets
+              mountPath: /opt/bitnami/apisix/secrets
+            - name: certs
+              mountPath: /bitnami/certs
+      containers:
+        - name: apisix
+          image: docker.io/bitnami/apisix:3.13.0-debian-12-r4
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -c
+          args:
+            - |
+              #!/bin/bash
+              # Clean up UDS file before starting APISIX
+              echo "Checking for existing UDS file..."
+              UDS_FILE="/usr/local/apisix/logs/worker_events.sock"
+              if [ -e "$UDS_FILE" ]; then
+                  echo "Found existing UDS file: $UDS_FILE - removing it"
+                  rm -f "$UDS_FILE"
+                  echo "UDS file removed successfully"
+              else
+                  echo "No existing UDS file found at: $UDS_FILE"
+              fi
+              
+              # Start OpenResty
+              exec openresty -p /usr/local/apisix -g "daemon off;"
+          env:
+          envFrom:
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            - name: http
+              containerPort: 9080
+            - name: https
+              containerPort: 9443
+            - name: http-control
+              containerPort: 9090
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: http-control
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /v1/healthcheck
+              port: http-control
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /usr/local/apisix
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: certs
+              mountPath: /bitnami/certs
+            - name: control-plane-certs
+              mountPath: /etc/ssl/certs/ca.crt
+              subPath: ca.crt
+      volumes:
+        - name: apisix-secrets
+          projected:
+            sources:
+              - secret:
+                  name: kx-apisix-control-plane-api-token
+        - name: config
+          configMap:
+            name: kx-apisix-data-plane-default
+        - name: certs
+          secret:
+            secretName: kx-apisix-data-plane-tls
+        - name: empty-dir
+          emptyDir: {}
+        - name: control-plane-certs
+          secret:
+            secretName: kx-apisix-control-plane-tls
+
+---
+# Source: apisix/templates/ingress-controller/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-apisix-ingress-controller
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 1.8.4
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: ingress-controller
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: apisix
+      app.kubernetes.io/part-of: apisix
+      app.kubernetes.io/component: ingress-controller
+  template:
+    metadata:
+      annotations:
+        checksum/config: 0687f0bda7293a9e9ab3fc54a456c7c99e83f4f4304c46dc82865ae2560e917c
+        checksum/config-extra: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+        checksum/secret: 8f6f428924dc4eba04b09d9274f2190c362d4b8e9a55cb6cae4cf5132a2090a7
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: apisix
+        app.kubernetes.io/version: 1.8.4
+        helm.sh/chart: apisix-6.0.0
+        app.kubernetes.io/part-of: apisix
+        app.kubernetes.io/component: ingress-controller
+    spec:
+      serviceAccountName: kx-apisix-ingress-controller
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: apisix
+                    app.kubernetes.io/component: ingress-controller
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: wait-for-control-plane
+          image: docker.io/bitnami/os-shell:12-debian-12-r50
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -ec
+            - |
+              #!/bin/bash
+              retry_while() {
+                local -r cmd="${1:?cmd is missing}"
+                local -r retries="${2:-12}"
+                local -r sleep_time="${3:-5}"
+                local return_value=1
+        
+                read -r -a command <<< "$cmd"
+                for ((i = 1 ; i <= retries ; i+=1 )); do
+                    "${command[@]}" && return_value=0 && break
+                    sleep "$sleep_time"
+                done
+                return $return_value
+              }
+        
+              host="https://kx-apisix-control-plane:9180"
+        
+              check_control_plane() {
+                  if curl --max-time 5 -k -I "$host"; then
+                     return 0
+                  else
+                     return 1
+                  fi
+              }
+        
+              echo "Checking connection to $host"
+              if retry_while "check_control_plane"; then
+                  echo "Connected to $host"
+              else
+                  echo "Error connecting to $host"
+                  exit 1
+              fi
+        
+              echo "Connection success"
+              exit 0
+        # This init container renders and merges the APISIX configuration files, as well
+        # as preparing the Nginx server. We need to use a volume because we're working with
+        # ReadOnlyRootFilesystem
+        - name: render-conf
+          image: docker.io/bitnami/os-shell:12-debian-12-r50
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -ec
+            - |
+              #!/bin/bash
+              # Build final config.yaml with the sections of the different files
+              export APISIX_ADMIN_API_TOKEN="$(< $APISIX_ADMIN_API_TOKEN_FILE)"
+              export APISIX_VIEWER_API_TOKEN="$(< $APISIX_VIEWER_API_TOKEN_FILE)"
+              find /bitnami/apisix/conf -type f -name *.yaml -print0 | sort -z | xargs -0 yq eval-all '. as $item ireduce ({}; . * $item )' > /bitnami/apisix/rendered-conf/pre-render-config.yaml
+              render-template /bitnami/apisix/rendered-conf/pre-render-config.yaml > /bitnami/apisix/rendered-conf/config.yaml
+              chmod 644 /bitnami/apisix/rendered-conf/config.yaml
+              rm /bitnami/apisix/rendered-conf/pre-render-config.yaml
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: APISIX_ADMIN_API_TOKEN_FILE
+              value: /opt/bitnami/apisix/secrets/admin-token
+            - name: APISIX_VIEWER_API_TOKEN_FILE
+              value: /opt/bitnami/apisix/secrets/viewer-token
+          envFrom:
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /bitnami/apisix/rendered-conf
+              subPath: app-conf-dir
+            - name: config
+              mountPath: /bitnami/apisix/conf/00_default
+            - name: apisix-secrets
+              mountPath: /opt/bitnami/apisix/secrets
+            - name: certs
+              mountPath: /bitnami/certs
+      containers:
+        - name: apisix-ingress-controller
+          image: docker.io/bitnami/apisix-ingress-controller:1.8.4-debian-12-r14
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - ingress
+            - --config-path
+            - /bitnami/apisix-ingress-controller/conf/config.yaml
+          env:
+          envFrom:
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: https
+              containerPort: 8443
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: http
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /healthz
+              port: http
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /bitnami/apisix-ingress-controller/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: certs
+              mountPath: /bitnami/certs
+            - name: control-plane-certs
+              mountPath: /etc/ssl/certs/ca.crt
+              subPath: ca.crt
+      volumes:
+        - name: config
+          configMap:
+            name: kx-apisix-ingress-controller-default
+        - name: apisix-secrets
+          projected:
+            sources:
+              - secret:
+                  name: kx-apisix-control-plane-api-token
+        - name: empty-dir
+          emptyDir: {}
+        - name: certs
+          secret:
+            secretName: kx-apisix-ingress-controller-tls
+        - name: control-plane-certs
+          secret:
+            secretName: kx-apisix-control-plane-tls
+
+---
+# Source: apisix/charts/etcd/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-etcd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: etcd
+      app.kubernetes.io/component: etcd
+  serviceName: kx-etcd-headless
+  podManagementPolicy: Parallel
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: etcd
+        app.kubernetes.io/version: 3.6.4
+        helm.sh/chart: etcd-12.0.18
+        app.kubernetes.io/component: etcd
+      annotations:
+        checksum/token-secret: ed0248e8da16f72d723eb2bf874a381016e1885891d18968a57a3458c34cb37c
+    spec:
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: etcd
+                    app.kubernetes.io/component: etcd
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      serviceAccountName: "kx-etcd"
+      containers:
+        - name: etcd
+          image: docker.io/bitnami/etcd:3.6.4-debian-12-r3
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: MY_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: MY_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: MY_STS_NAME
+              value: "kx-etcd"
+            - name: ETCD_ON_K8S
+              value: "yes"
+            - name: ETCD_START_FROM_SNAPSHOT
+              value: "no"
+            - name: ETCD_DISASTER_RECOVERY
+              value: "no"
+            - name: ETCD_NAME
+              value: "$(MY_POD_NAME)"
+            - name: ETCD_DATA_DIR
+              value: "/bitnami/etcd/data"
+            - name: ETCD_LOG_LEVEL
+              value: "info"
+            - name: ALLOW_NONE_AUTHENTICATION
+              value: "yes"
+            - name: ETCD_AUTH_TOKEN
+              value: "jwt,priv-key=/opt/bitnami/etcd/certs/token/jwt-token.pem,sign-method=RS256,ttl=10m"
+            - name: ETCD_ADVERTISE_CLIENT_URLS
+              value: "http://$(MY_POD_NAME).kx-etcd-headless.kx.svc.cluster.local:2379,http://kx-etcd.kx.svc.cluster.local:2379"
+            - name: ETCD_LISTEN_CLIENT_URLS
+              value: "http://0.0.0.0:2379"
+            - name: ETCD_INITIAL_ADVERTISE_PEER_URLS
+              value: "http://$(MY_POD_NAME).kx-etcd-headless.kx.svc.cluster.local:2380"
+            - name: ETCD_LISTEN_PEER_URLS
+              value: "http://0.0.0.0:2380"
+            - name: ETCD_INITIAL_CLUSTER_TOKEN
+              value: "etcd-cluster-k8s"
+            - name: ETCD_INITIAL_CLUSTER
+              value: "kx-etcd-0=http://kx-etcd-0.kx-etcd-headless.kx.svc.cluster.local:2380,kx-etcd-1=http://kx-etcd-1.kx-etcd-headless.kx.svc.cluster.local:2380,kx-etcd-2=http://kx-etcd-2.kx-etcd-headless.kx.svc.cluster.local:2380"
+            - name: ETCD_CLUSTER_DOMAIN
+              value: "kx-etcd-headless.kx.svc.cluster.local"
+          envFrom:
+          ports:
+            - name: client
+              containerPort: 2379
+              protocol: TCP
+            - name: peer
+              containerPort: 2380
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              port: 2379
+              path: /livez
+              scheme: "HTTP"
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 5
+          readinessProbe:
+            exec:
+              command:
+                - /opt/bitnami/scripts/etcd/healthcheck.sh
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 5
+          resources:
+            limits:
+              cpu: 375m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /opt/bitnami/etcd/conf/
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: data
+              mountPath: /bitnami/etcd
+            - name: etcd-jwt-token
+              mountPath: /opt/bitnami/etcd/certs/token/
+              readOnly: true
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: etcd-jwt-token
+          secret:
+            secretName: kx-etcd-jwt-token
+            defaultMode: 256
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"
+        
+
+---
+# Source: apisix/templates/ingress-controller/ingress-class.yaml
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: apisix
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: apisix
+    app.kubernetes.io/version: 1.8.4
+    helm.sh/chart: apisix-6.0.0
+    app.kubernetes.io/part-of: apisix
+    app.kubernetes.io/component: ingress-controller
+spec:
+  controller: apisix.apache.org/apisix-ingress
+---
+# Source: apisix/charts/etcd/templates/preupgrade-hook-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kx-etcd-pre-upgrade
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: etcd
+    app.kubernetes.io/version: 3.6.4
+    helm.sh/chart: etcd-12.0.18
+    app.kubernetes.io/component: etcd-pre-upgrade-job
+  annotations:
+    helm.sh/hook: pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: etcd
+        app.kubernetes.io/version: 3.6.4
+        helm.sh/chart: etcd-12.0.18
+        app.kubernetes.io/component: etcd-pre-upgrade-job
+      annotations:
+        checksum/token-secret: 93dffa2bf33a9879ed08e93719ce1020af8c80dda3036c65d2bce800acfbf65e
+    spec:
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: etcd
+                    app.kubernetes.io/component: etcd-pre-upgrade-job
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      restartPolicy: Never
+      containers:
+        - name: pre-upgrade-job
+          image: docker.io/bitnami/etcd:3.6.4-debian-12-r3
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add: []
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command: [ "/opt/bitnami/scripts/etcd/entrypoint.sh" ]
+          args: [ "/opt/bitnami/scripts/etcd/preupgrade.sh" ]
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: ETCD_ON_K8S
+              value: "yes"
+            - name: ETCD_DATA_DIR
+              value: "/bitnami/etcd/data"
+            - name: ETCD_INITIAL_CLUSTER
+              value: "kx-etcd-0=http://kx-etcd-0.kx-etcd-headless.kx.svc.cluster.local:2379,kx-etcd-1=http://kx-etcd-1.kx-etcd-headless.kx.svc.cluster.local:2379,kx-etcd-2=http://kx-etcd-2.kx-etcd-headless.kx.svc.cluster.local:2379"
+          envFrom:
+          resources:
+            limits:
+              cpu: 375m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /opt/bitnami/etcd/conf/
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: etcd-jwt-token
+              mountPath: /opt/bitnami/etcd/certs/token/
+              readOnly: true
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: etcd-jwt-token
+          secret:
+            secretName: kx-etcd-jwt-token
+            defaultMode: 256
+

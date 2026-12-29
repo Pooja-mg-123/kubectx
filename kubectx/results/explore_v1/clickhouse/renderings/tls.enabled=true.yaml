@@ -1,0 +1,1266 @@
+---
+# Source: clickhouse/templates/keeper/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-clickhouse-keeper
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/part-of: clickhouse
+    app.kubernetes.io/component: keeper
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: clickhouse
+      app.kubernetes.io/part-of: clickhouse
+      app.kubernetes.io/component: keeper
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9181
+        - port: 9281
+        - port: 9234
+
+---
+# Source: clickhouse/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-clickhouse
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/part-of: clickhouse
+    app.kubernetes.io/component: clickhouse
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: clickhouse
+      app.kubernetes.io/part-of: clickhouse
+      app.kubernetes.io/component: clickhouse
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8123
+        - port: 9000
+        - port: 9004
+        - port: 9005
+        - port: 9009
+        - port: 9440
+        - port: 8443
+
+---
+# Source: clickhouse/templates/keeper/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-clickhouse-keeper
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: keeper
+    app.kubernetes.io/part-of: clickhouse
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: clickhouse
+      app.kubernetes.io/component: keeper
+      app.kubernetes.io/part-of: clickhouse
+
+---
+# Source: clickhouse/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-clickhouse-shard0
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+    shard: "0"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: clickhouse
+      app.kubernetes.io/component: clickhouse
+      app.kubernetes.io/part-of: clickhouse
+      shard: "0"
+
+---
+# Source: clickhouse/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-clickhouse-shard1
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+    shard: "1"
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: clickhouse
+      app.kubernetes.io/component: clickhouse
+      app.kubernetes.io/part-of: clickhouse
+      shard: "1"
+
+---
+# Source: clickhouse/templates/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-clickhouse
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: clickhouse
+automountServiceAccountToken: false
+
+---
+# Source: clickhouse/templates/secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-clickhouse
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+type: Opaque
+data:
+  admin-password: "d3FIck5UR2pFaQ=="
+
+---
+# Source: clickhouse/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-clickhouse-ca-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/part-of: clickhouse
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURIRENDQWdTZ0F3SUJBZ0lSQUpOV2JHUGRDSDBNd2ZlbzdLRXMrY013RFFZSktvWklodmNOQVFFTEJRQXcKR0RFV01CUUdBMVVFQXhNTlkyeHBZMnRvYjNWelpTMWpZVEFlRncweU5qRXhNVFl3T1RBMk1URmFGdzB5TnpFeApNVFl3T1RBMk1URmFNQmd4RmpBVUJnTlZCQU1URFdOc2FXTnJhRzkxYzJVdFkyRXdnZ0VpTUEwR0NTcUdTSWIzCkRRRUJBUVVBQTRJQkR3QXdnZ0VLQW9JQkFRRExLMlpSNVhKbGVGTGNMcStyczZhNDR2Mm8rbms0YUtWOGdybDEKbnBMR2VrbTZWQ2o5UGU0QzRLN2hkWGxvK2Q5bHFMd2trVm5zMmJpcEJYc3NaaDBWTUNvelVaSGRVS1FUQUpPUApndjJHd3IzbERBbFhlaFdhZ2R2UWwrV3JUMzM3UXh5bkpUMGpMdHBybDE0MXo1SUFrNXZmMURwYitsMEJzdXJmCloycnlwTDNTVWhhWlg5QlJvSnJFUStSeVg3T29nZFRLWUNoNXZIMHBZSG1NTjZOdGZHeFlwWEk1a09RMEVRQTkKd0pXeEFZYkI2djQ5b2RFUGhWZnFRU0NrMG81V1ZDOG5aZERveWFUUk5rbXZOQzBiTWtjT2M4dnUvRWRBNW0zUgpiMzZSYTdnTU9GQVllMThqektwM21WdDVQT0cwSXgxVllZVndSUG9RUzhVTWdmWHBBZ01CQUFHallUQmZNQTRHCkExVWREd0VCL3dRRUF3SUNwREFkQmdOVkhTVUVGakFVQmdnckJnRUZCUWNEQVFZSUt3WUJCUVVIQXdJd0R3WUQKVlIwVEFRSC9CQVV3QXdFQi96QWRCZ05WSFE0RUZnUVVnZkdyVFVvRlVseHJiUXl4Z1VRYzFIRGpXV0l3RFFZSgpLb1pJaHZjTkFRRUxCUUFEZ2dFQkFLYmFiNkdUYnFNS0VZUy9GWFFWUm1vaFFvb2dQc2krdlRqR0tZa1NBb0pPCmlqalhiamtUaERWMDdHUDdydWNqSFcwWWZNVFQ0TnhVR1BxRjhoTDNZSHlxaXFuOEF5bWVlZUlGbUpPd3RESXcKeEtvN0tJQWQvNlhlam03WVkzYXhBZ3lxS2dhWFFoeXZNNzFOY3h1RUFRZDlrZjZ3L2xOK3hRS1pVQlZuSGhYOQptSDYvajNoWjdEL1JvelA0VkQ2VkMrUHRUUmNpRDR1dmZNaTkvL3BPdkZzVlBibkRXeDlGSWdBVXZMZFdBTU5LCmdjNlpwS1ZtWUFUSkZlQi9yOGFRMWYwbzJReU9Bc2NwT3VyaDFTaUZUbnZ5Umh4bEwzZFNhVFI2dDMvNUhhUXQKNTNyRWRGWXJhOWdnZU1Gb2I4Sm16a2xxbkdiSkMzSEhDenpTdU1DNk1QRT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBeXl0bVVlVnlaWGhTM0M2dnE3T211T0w5cVBwNU9HaWxmSUs1ZFo2U3hucEp1bFFvCi9UM3VBdUN1NFhWNWFQbmZaYWk4SkpGWjdObTRxUVY3TEdZZEZUQXFNMUdSM1ZDa0V3Q1RqNEw5aHNLOTVRd0oKVjNvVm1vSGIwSmZscTA5OSswTWNweVU5SXk3YWE1ZGVOYytTQUpPYjM5UTZXL3BkQWJMcTMyZHE4cVM5MGxJVwptVi9RVWFDYXhFUGtjbCt6cUlIVXltQW9lYng5S1dCNWpEZWpiWHhzV0tWeU9aRGtOQkVBUGNDVnNRR0d3ZXIrClBhSFJENFZYNmtFZ3BOS09WbFF2SjJYUTZNbWswVFpKcnpRdEd6SkhEblBMN3Z4SFFPWnQwVzkra1d1NEREaFEKR0h0Zkk4eXFkNWxiZVR6aHRDTWRWV0dGY0VUNkVFdkZESUgxNlFJREFRQUJBb0lCQUJqUWhiQkdBbmxqUDFlVwpPaTJTQlRCNnhQbVJFaUl5SWRnNXpUWVE5cU5ZUjA0RFBuaGp5b0MrZVkyZkFBT3kxVGJBNjYzWnRPNkpUeFVSCnp0QUc3dEZxTHhWU2hxck4wU1JqQXlMWm9HYUh2WkxPckF0cnBWellOSVZmTUJXQzRZUEJXQ3dRRDg0T3lHMncKc0xpSTBDL1MxNHg0aXVJMkM0c01FOFRTaUV6M1cxQkF6eG1hOWVJNHVZWWNXWkZRb0NkZ2tjNHdoYjdHZlJvTApXMlk1ZitrWFFrcDU3R2xJMk5rQXZXeE5lYm5SS0VXeEJvRWp0ck9TM2d6ZVF2c21OUDNIazNxWVV1dWdCNG5nCmthK01yUndWVVVwc0I5MnVBOXlZaGpzL0pJMGgzUi85anR0T2lsVWJjT0tVeWpmQmtWUFpremE3cmMwSDdpWVAKYlVIVmtqc0NnWUVBMkZVcmRBUXFWa29IYzIycVI4M3hYcGwxRGQyNC95WlZ5OUNNc3FSTWJqNndSWnhObi9CTwp5b2RpMGlWbHd0RXFFditrMDA2QzVhQTRjOEFDNEwxWGQvMndoTVBraGpYVFU2MVlSalYzRlQ3MUpsTGFEcTlhCnYxcEd6M1RzY21pTkoyY0JDSGxFV3dacVRBWDUxNEtrWnNqS0hlNG01dnIyL1c3UGYzZWt1eGNDZ1lFQThHeFgKS0JBQWU1dGlOM3A4NXY3R0k4NXdhVUcvSWsvc2NnbWI4QzBWUnBnWHdyUlhONldBaG1MYzlNUVo5cHJjTXRzeAp6ZzJUb0lvcHZUUVJVZGxXdUNDdlJFdnd5K3lNSWFaWnM3Vm56dDU2MTFlcGw5YS84Y1lWNEtyYkdiWVNtNFlmCm9rdVYwb0dHOU9MeUhZNHVaS1dBaG9CYXNpTHRkWnBpRFdtcGR2OENnWUF4eEo1RGlYWEg5aTN5b3ljS2I5bDQKZnV0TDdsZFI4NXJIVWNvY2l1bStieE9VWUJvSGtudzk0Wm1kYU5jWlU0OVBZWnFrdGlvczg0Z3BNT0k0bTdhVQp0enMxdis5QjVQNGlBUDRPNE52dGVsZGhvcXZodHZ1MGkrdEFiTkM4blVyajVyRjVKcFRRTUJDaVBybTBsNnlFCnJPcTZxZ0F2SVV0VEVId1NBZzlXcndLQmdBeEF1VUJsY0dEY1Rta2RhUGdzeTlSUFZSTklNb0dCS1QrMmxhZnIKNUVXd3dxVTlvNlJHWHdKNlQyQjZEZ2l2WThHRHdrb0tEeGdEY3BVZDdqUUpxNDIrdksveVh0ZEZ1dTZNRjg0OAoxSW1LZFNBOGEzdzlpWks4MGFpZGpJVUc3blBXcGc0VFpCTlNYcHBrWm9wekVKSTRqUkJOd2xHSnppaE1NZXNWCkUzbnBBb0dCQUp6QzJHQUhwT3FXZVZTV3hmZURZRDZzVkpVWWJBMWU3YnpMeitSbmdMblhGVzVqNmhTUXJYc3MKZ0NWMTRvM3BXTlZnL3h2clFOQ2RLc1l1L3dZdCtHaS8xSVYvcFRDZVNOaFN6bjlaMXhLTm5ySld2Z3JTU2xrdgo1b0RIRW1DY3BEd2ptclpCdkRaam0zcEJ1OERReEZBajd4bFpBQTZBZk02YzY2YVNKc0ZlCi0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+
+---
+# Source: clickhouse/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-clickhouse-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUQ2VENDQXRHZ0F3SUJBZ0lRREtEdGQ3dGVTSmhYQ2wvUTBjTUh6akFOQmdrcWhraUc5dzBCQVFzRkFEQVkKTVJZd0ZBWURWUVFERXcxamJHbGphMmh2ZFhObExXTmhNQjRYRFRJMk1URXhOakE1TURZeE1Wb1hEVEkzTVRFeApOakE1TURZeE1Wb3dHREVXTUJRR0ExVUVBeE1OYTNndFkyeHBZMnRvYjNWelpUQ0NBU0l3RFFZSktvWklodmNOCkFRRUJCUUFEZ2dFUEFEQ0NBUW9DZ2dFQkFNalZvZktlWkJXTklpUzMvNUZPZGM3SFZPUDZtTXN5RHdYQ0lOVEEKQUhEbnRzQnRaeEJ2Wml2VnZlUm5aMXFXZUdkblJ4VDQxcFcrQUxzOUJWWXVaYVFSRGNhT0tYSjJ3OUVNeHB2VQpSS1dUOW9yQ2M3c1RncGt6bVU5NTczeTY2RTQweGcxUVArb1dmWklIUlFpV0RBYkgxOW9RWkRuWDcrcldVbTkrClBaREZZSVluNWgyeDVScm1IdDl5NmN1Z0xJZjYxYno3a05hdmlEQ1NOUUkrOEg0LzhtOEJ0T04zVnRwQjdnUU4KcWlVWG1FWm9Ea3doN0dqajI3M3JCbERwUGx2Tnp0OS9lSFpucnpqYktPSUlCeGtKWDlzdTJVZ2xvLzdURGlhZwo3TUZlS0d5RHhJSDBIUTdhOEFkUXlaZkpDYUlXM1ZpWHlRM3E2eEdTMmtQamQzRUNBd0VBQWFPQ0FTMHdnZ0VwCk1BNEdBMVVkRHdFQi93UUVBd0lGb0RBZEJnTlZIU1VFRmpBVUJnZ3JCZ0VGQlFjREFRWUlLd1lCQlFVSEF3SXcKREFZRFZSMFRBUUgvQkFJd0FEQWZCZ05WSFNNRUdEQVdnQlNCOGF0TlNnVlNYR3R0RExHQlJCelVjT05aWWpDQgp5QVlEVlIwUkJJSEFNSUc5Z2kwcUxtdDRMV05zYVdOcmFHOTFjMlV0YUdWaFpHeGxjM011YTNndWMzWmpMbU5zCmRYTjBaWEl1Ykc5allXeUNLMnQ0TFdOc2FXTnJhRzkxYzJVdGFHVmhaR3hsYzNNdWEzZ3VjM1pqTG1Oc2RYTjAKWlhJdWJHOWpZV3lDRm10NExXTnNhV05yYUc5MWMyVXRhR1ZoWkd4bGMzT0NJbXQ0TFdOc2FXTnJhRzkxYzJVdQphM2d1YzNaakxtTnNkWE4wWlhJdWJHOWpZV3lDRFd0NExXTnNhV05yYUc5MWMyV0NDVEV5Tnk0d0xqQXVNWUlKCmJHOWpZV3hvYjNOME1BMEdDU3FHU0liM0RRRUJDd1VBQTRJQkFRQ1dBb1FkbEhwKzNqbWF6RDZia1JNSVd2dzUKeUxQWVNxMGhSUXlDaU54Q0dxL1UrQTArRjk0ODFZa2FsY01KeXNUcnNSVDhDeEc3Y2pJRlNRQzBYWWJhakZIUApGSnhDOWc4alRyRmdzdVlVL2F5K1gxSi9hbmZEQWJ4UGtib21xMnNrZnhqWkErdElaWm5QeWNzYytidDFGTnE5CnJ6N3VpUG9aS0ZlVU5wWDJHZUYzTHlTZWxaTUtyY00xaWM4cTQvVFZ5YWpIUFd6eHFjYkEyZEIwaHdrb2pZSVEKM3E2cFlJTlp6Unl1QlVZMnd4SEQvbGlWWFFFU25zTDdnTFJGZEJSUkxpTW9YQWF2N2xLZFJlSHQ2SlFSS0YwTgpSdEx2UVhVWFNsR0hiSnU0eGZOc3dUTmV2VGI3Q0pCaUpsdTBUc3lFVHN3cTVGb1RzR2N6ZzRRa1BVT1IKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBeU5XaDhwNWtGWTBpSkxmL2tVNTF6c2RVNC9xWXl6SVBCY0lnMU1BQWNPZTJ3RzFuCkVHOW1LOVc5NUdkbldwWjRaMmRIRlBqV2xiNEF1ejBGVmk1bHBCRU54bzRwY25iRDBRekdtOVJFcFpQMmlzSnoKdXhPQ21UT1pUM252Zkxyb1RqVEdEVkEvNmhaOWtnZEZDSllNQnNmWDJoQmtPZGZ2NnRaU2IzNDlrTVZnaGlmbQpIYkhsR3VZZTMzTHB5NkFzaC9yVnZQdVExcStJTUpJMUFqN3dmai95YndHMDQzZFcya0h1QkEycUpSZVlSbWdPClRDSHNhT1BidmVzR1VPaytXODNPMzM5NGRtZXZPTnNvNGdnSEdRbGYyeTdaU0NXai90TU9KcURzd1Y0b2JJUEUKZ2ZRZER0cndCMURKbDhrSm9oYmRXSmZKRGVyckVaTGFRK04zY1FJREFRQUJBb0lCQUFsbk8wUnRWeGxOT042SQpRTzZRUW1MU29XNWxNdGM4dWtoV1BReEpDeHcrTlNmUVY0V0UrYjh1ckV2djdYNW4waTVoUHdwRDFtUS9kN0JNCm5KM2E0VVpyeC8zV2RTbFhWemJJQnRxUDkwRGJheTAzQ28wbFRqV1hIV1FEdlF0Vmd2LzZaNVdDL3VNYWQzbXAKWG5tVzhPdzJXaXhySFE0NlJwRHp4UHRVYVZTSVhBV01CZ0lzekxxUEg5TTd2U1FQcGlNZUU5dmkwWTVuQlQxVQpwQ0JNZWFKSExLdnBxRjREa3NaUVNwcEFqS01aOFRoazlPZUFScEdPT3FPdFBmU1JwV2p1ajcyVHFhN0pwemlmCk55V1VWSVhFNHZwSXp2MisxVWJwYkxmZjBqR2QzZHRKQmVVRytrY0VyWkhQbWFPdFZXUHA0bGJpdVJpNldBaFIKbDVRbHJFTUNnWUVBMVgyUmxoeWZMM3lFR3FXUlJnYUlxaEtxSWQxak9VZHlXUzZpOXVXS21nakVSRG1peElaKwpFdGJWNmVDd29QQXhTcFM2OVlQN2hLb1dJeXpSdG85NFUvRTFNcVY1ditjM0lIMHRidlRuRE41MHp0M216SlpjCklHckZlOVFObkF3UXlndTdrREtNYVVMelVSRW9kUVh3SkFsQ21sNkRKWlp3Z3AxVnMvSlZSTGNDZ1lFQThOTHcKWG11MTUwVTF6eUxFTXpNeGNIVU1Dd1IwbzdZUmllcEs1RzUvWGNlTkNhNHdmTmVlVGY0VHR0YU9Eek51MlZNNApjR0thU0E1K25WWFZPUlF4amJpUDlnYVl5SlRyRDV0bHFkZDdKN0JqaUJjSmRJN3R3d0ZUenJNaitYS0RSQUNFCkIwRXc4cWorWTdwelMzNmVpSGhrOG5JcnFvL3RlY3NwTFZrckRSY0NnWUVBcG1jTGRSKzJEQU5YekpWRW1IbzcKUjZUb3F5Q3VXRlVTRWVWQjdJT1o5dG5pY1BNanBWN1hJY1FHVkJkb1ZPa2k0bWp2R0xMWTl0ekVDSUxFcXpGRQpydGtSaC9wbTNXZFJGcWU3SkFNTG5JSkFOWVhNZ2FhcEJETjAza0c0b2VyZG96NWw0YzBrbUY4dzIvMHR0Wmo5ClJubFpTbzFrVjRYZENGR3VIV1pEaEIwQ2dZQVdwb0JkSVJ4V3lEZXJaOFcwV3hoSFQzcjJmbERLSlJHNU93UVkKUUJ4U29iWXVOdWZ3bGdjWnB0QUwzbG8ySzh3OVBJcU9aM2ZEVnptcGFxMUhWUkxrRlh2VTFBSUN1NTd3Tk5sMwpCQUZkVmtYR1F3UnNwaFRPeG8wdlg4SCtjRHJRWm93RWNxazc2WkVqcUNHMzlBek5JU1c5ZCtlTGYwWUNzbzBJCjZ0NFZ1UUtCZ0VmLzlObWVIWWV6aUV5WWFzRDM0Ylo2ZW1BUlFUZEdNVXhRTHNQejYvR05BWXhqRUVVQVI5c2oKczVWU2VRaThlZ0NKekhjc2U0cTdxQkpkdWUvQVNOOTNGNG1NQkpRVEVQZmVMcll6cXNBeXFHZGk5Si9KOUJISgoxWTFoZTBhcFJuVmFWa2cwK1FwVDB3blMySnZGOEI2d0todFVVR1crWmFaODNVNzVwZ2YwCi0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+
+---
+# Source: clickhouse/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-clickhouse-keeper-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: keeper
+    app.kubernetes.io/part-of: clickhouse
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVGRENDQXZ5Z0F3SUJBZ0lSQUpLMDZnR2JLTnVGeUtoUEw1WHBkWnN3RFFZSktvWklodmNOQVFFTEJRQXcKR0RFV01CUUdBMVVFQXhNTlkyeHBZMnRvYjNWelpTMWpZVEFlRncweU5qRXhNVFl3T1RBMk1URmFGdzB5TnpFeApNVFl3T1RBMk1URmFNQjh4SFRBYkJnTlZCQU1URkd0NExXTnNhV05yYUc5MWMyVXRhMlZsY0dWeU1JSUJJakFOCkJna3Foa2lHOXcwQkFRRUZBQU9DQVE4QU1JSUJDZ0tDQVFFQTJxUUxMT29rOE9UVUUzNW9YbThFK3JydUVBSngKOU1uQm1aODFXVUN3TzB3RkdxZTlmYjBiSzc0RS9qMmlreGVZeGdHWjBOaFZ1N3RNbXFyQ2YyS0RRaUhuOTZLYQpUaFRtSldNRnFGSmdXZGxHQmR2anBDbjlZM3NIaVdwNWNVU1pxNDRFdDVnWGh3cklka2o3TUIyektHRUlmOUhLCm1iZWw3LzBmQkZ3cno3WTUzcHBhYnY0SWdNTkpFSTdCK1pYNndHdGdYMEN1c1NFOFhaeG5RVC82d0ZlVG5aZWQKZENzYXE2OHdZck9XUVJBUEs2OU4xUnFqa0FSam1seWlRUWo1djlxaUFMZ3M3SUd0azJ0dSszbXRndkp6SHQ2awprbGJmZmFZK1BSbzhiV3Ywc002RHIremNNUkRwU3NTTUZlOFB2dnlqd0tpZHR6S0taR1B1Q1h6anVRSURBUUFCCm80SUJVRENDQVV3d0RnWURWUjBQQVFIL0JBUURBZ1dnTUIwR0ExVWRKUVFXTUJRR0NDc0dBUVVGQndNQkJnZ3IKQmdFRkJRY0RBakFNQmdOVkhSTUJBZjhFQWpBQU1COEdBMVVkSXdRWU1CYUFGSUh4cTAxS0JWSmNhMjBNc1lGRQpITlJ3NDFsaU1JSHJCZ05WSFJFRWdlTXdnZUNDTkNvdWEzZ3RZMnhwWTJ0b2IzVnpaUzFyWldWd1pYSXRhR1ZoClpHeGxjM011YTNndWMzWmpMbU5zZFhOMFpYSXViRzlqWVd5Q01tdDRMV05zYVdOcmFHOTFjMlV0YTJWbGNHVnkKTFdobFlXUnNaWE56TG10NExuTjJZeTVqYkhWemRHVnlMbXh2WTJGc2doMXJlQzFqYkdsamEyaHZkWE5sTFd0bApaWEJsY2kxb1pXRmtiR1Z6YzRJcGEzZ3RZMnhwWTJ0b2IzVnpaUzFyWldWd1pYSXVhM2d1YzNaakxtTnNkWE4wClpYSXViRzlqWVd5Q0ZHdDRMV05zYVdOcmFHOTFjMlV0YTJWbGNHVnlnZ2t4TWpjdU1DNHdMakdDQ1d4dlkyRnMKYUc5emREQU5CZ2txaGtpRzl3MEJBUXNGQUFPQ0FRRUFXMVppTHBLWGg1Um9ScjE2Z28yOG8wNFpaSnBta0pHTQpxcXk5Q0NTby8zOEQ5ZzhJNWFXQ21SRmpnK2dGaEVvbngxbG1XSmtCSkd1eUFRcjhhM3ZoQ2VlTU5NQ3A2ak1KCjlrMkdjRCtBRkVncHMwSVBENFkva2ZoRXFDdzNVZEp0REhHZ0k2OVVoRklFdEMxYi9SVjBKZURnTWdPOVdzVXcKbEFBeGFKZ3ZNUmRFK3dYK0JrK2ZiUHJHNTlaVGg5OGxIT0xwTVAyWU5OcnQ1T2VhRlFpczFkSjEwVXlzbFJXQgplY1pjamc3MStMRTFSRHVPYUcweU9nMDdMcHNVS0x5WWRFQVBTaC9RTlQ4R2ZVL21rRlp0V093NmRIaitqb3YzClBHYXhUd2JENXg2c3lKNHFWSzFGYnpTV2xaL3laTEpsMDV4K21ZdnovV2FNM3pySDRyMXZQZz09Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFcFFJQkFBS0NBUUVBMnFRTExPb2s4T1RVRTM1b1htOEUrcnJ1RUFKeDlNbkJtWjgxV1VDd08wd0ZHcWU5CmZiMGJLNzRFL2oyaWt4ZVl4Z0daME5oVnU3dE1tcXJDZjJLRFFpSG45NkthVGhUbUpXTUZxRkpnV2RsR0JkdmoKcENuOVkzc0hpV3A1Y1VTWnE0NEV0NWdYaHdySWRrajdNQjJ6S0dFSWY5SEttYmVsNy8wZkJGd3J6N1k1M3BwYQpidjRJZ01OSkVJN0IrWlg2d0d0Z1gwQ3VzU0U4WFp4blFULzZ3RmVUblplZGRDc2FxNjh3WXJPV1FSQVBLNjlOCjFScWprQVJqbWx5aVFRajV2OXFpQUxnczdJR3RrMnR1KzNtdGd2SnpIdDZra2xiZmZhWStQUm84Yld2MHNNNkQKcit6Y01SRHBTc1NNRmU4UHZ2eWp3S2lkdHpLS1pHUHVDWHpqdVFJREFRQUJBb0lCQURpYVNIUmZ4NkYvdERHNQp3MzVUSW9oZ3RYbjZrQkx0Mm91UlRvZmxPZHFZRXlnejdkZ3NDV2s1SCtUTUF4Y3VnRFFldlBuMno3Y3l4YUd5Ci9IaHJBZzB3WnZQU3FqejFweUZkc2R6Q09zUjMvZXROWW5FaEY4TFYybjBtVGZ0WFphc21zS3p4R0lJeTlmTzkKY0I0a1NqbjFhUFJpVlIrWGprT0RsYkNVeGhqWEd1enJBbHNGSHdwK1M3MjVBdFhJcnBQMVB5bG5CcHlpQnRmRQp0VGl1b1A1b0hZU3ZmcXNkUkxHNTZTVGlpSWNWUTJ6Z0NCM2FKeUE0b1M4UFFsMGNOcStBYXdvdy9VT3lLa2lTCk8zdUF4Uk5hWWdDZ3FDU3ZrMHdGM2lUMlN4VFprZERjbFQ0U2xDd1hnYWRqME82bnQzVlNDOVh0enF0MGVBaVkKdFBDQ0Z2TUNnWUVBL3QwdUdpODBPVnFHQmR4b3d6S2VFcWR1UWZKS2EzblFoWThCbldIaGxwdDFHdlFnSVdNSQp6b0M4MGUydkJsSG5senEvTkRrRGVGQkExS3NCWTRBNjJ3VXNOUlB1RmQxcU9WdGhDQ0ltaVJ0Ykc2c2dqS25DCjU5WjhWbmk1WGFZTms1cnVFNTJYcTBaSFhrTnJaaC9UalZKb1Y1WDZMS3RKbG1nUnY4bFptWjhDZ1lFQTI1MkgKc1dQcElkRmVYdTI3M25YcmdZUVZHYTJUYkx6RmYvaUZGMlJEY0x3bFVvTjVPc1VCY0FLOTRMb3NiWEtUTkhDLwpCRi9VamFTNW9hb2hpRldmVjA3ZFVBTjlYWXpGMXgwQWIxa0h6N2ZneGJKT0NxdXhQenRMQ1l1ZnJQb1NUTnc3CmZ1TGYyZW40Uk1VNUhFUnoyZXdQKzg0eHBuTFJ3eHJ5ZVRFeE02Y0NnWUVBd010QUhMNm9tdHBIbUJkcmlIMjUKNWhLUjdZRURtdG5EUzhVcVM0dkh3czVHZitVOGlRVUpuR3oyYVRlTHR4UXVSTkJENDVWZGNwNEM3TjJQWjEyUgpLQzE1aTQxUUJXcEErTEtQYkQrcE52NWlwVU9HaytHM2R2bGhoV2c5a1FJVU14eDRESTZpTlFZczVybkpmSytHCnNOa3Q1Vk9tdERPK3J2QjZ2TUhyN2JFQ2dZRUFwbzR2UmVwMithM1d1M25qSEZFa0hlSzFPZmM1TXFOcnlhVUsKRXZaNGF6eFZ0ZUYrQklNNmx0K05iNnppV3RNbEx3VSs2U3RnZ1ZmbmJPTWhjVXMyZ0RtUWdNbFV2Nmt1dGZrSgp4bWlvRXZIcVp5VFdLU09UVmxnNmpXKzExck1GUkFOV24rR2lVWnN2TGNEQmtsMmIyeTg3NUFXNkEvbGFlblNxClpoMVhxa3NDZ1lFQXZvU204M1BtMnJiQXdSdmRXQ2s2SzFjenJXejZSYVl0STI1SnZJNStWOFhOS1puUnBqNlcKcnU3SzRWajI4bS9kb0RldXRJSzRZeEJhZmFTWVBtOExLN3RLWDZneHY3Q1pMT1dKVWdSMEJVQUFIa0d0Q0JndApaekdWaE5XaHdkd25KRktpR21lSVArREE2Tk1leTlTSFhLVUtRb0lmbFJKY3cwOFlpU1JMRDRnPQotLS0tLUVORCBSU0EgUFJJVkFURSBLRVktLS0tLQo=
+
+---
+# Source: clickhouse/templates/configd-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-clickhouse-configd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+data:
+  01-listen.xml: |
+    <yandex>
+        <listen_host>::</listen_host>
+        <listen_host>0.0.0.0</listen_host>
+        <listen_try>1</listen_try>
+    </yandex>
+  02-logger.xml: |
+    <yandex>
+        <logger>
+            <level>information</level>
+        </logger>
+    </yandex>
+  03-macros.xml: |
+    <yandex>
+        <macros>
+            <shard from_env="CLICKHOUSE_SHARD_ID"></shard>
+            <replica from_env="CLICKHOUSE_REPLICA_ID"></replica>
+            <layer>kx-clickhouse</layer>
+        </macros>
+    </yandex>
+  04-cluster.xml: |
+    <yandex>
+        <remote_servers>
+            <default>
+                <shard>
+                    <replica>
+                        <host>kx-clickhouse-shard0-0.kx-clickhouse-headless.kx.svc.cluster.local</host>
+                        <secure>1</secure>
+                        <port from_env="CLICKHOUSE_TCP_SECURE_PORT"></port>
+                        <user from_env="CLICKHOUSE_ADMIN_USER"></user>
+                        <password from_env="CLICKHOUSE_ADMIN_PASSWORD"></password>
+                    </replica>
+                    <replica>
+                        <host>kx-clickhouse-shard0-1.kx-clickhouse-headless.kx.svc.cluster.local</host>
+                        <secure>1</secure>
+                        <port from_env="CLICKHOUSE_TCP_SECURE_PORT"></port>
+                        <user from_env="CLICKHOUSE_ADMIN_USER"></user>
+                        <password from_env="CLICKHOUSE_ADMIN_PASSWORD"></password>
+                    </replica>
+                    <replica>
+                        <host>kx-clickhouse-shard0-2.kx-clickhouse-headless.kx.svc.cluster.local</host>
+                        <secure>1</secure>
+                        <port from_env="CLICKHOUSE_TCP_SECURE_PORT"></port>
+                        <user from_env="CLICKHOUSE_ADMIN_USER"></user>
+                        <password from_env="CLICKHOUSE_ADMIN_PASSWORD"></password>
+                    </replica>
+                </shard>
+                <shard>
+                    <replica>
+                        <host>kx-clickhouse-shard1-0.kx-clickhouse-headless.kx.svc.cluster.local</host>
+                        <secure>1</secure>
+                        <port from_env="CLICKHOUSE_TCP_SECURE_PORT"></port>
+                        <user from_env="CLICKHOUSE_ADMIN_USER"></user>
+                        <password from_env="CLICKHOUSE_ADMIN_PASSWORD"></password>
+                    </replica>
+                    <replica>
+                        <host>kx-clickhouse-shard1-1.kx-clickhouse-headless.kx.svc.cluster.local</host>
+                        <secure>1</secure>
+                        <port from_env="CLICKHOUSE_TCP_SECURE_PORT"></port>
+                        <user from_env="CLICKHOUSE_ADMIN_USER"></user>
+                        <password from_env="CLICKHOUSE_ADMIN_PASSWORD"></password>
+                    </replica>
+                    <replica>
+                        <host>kx-clickhouse-shard1-2.kx-clickhouse-headless.kx.svc.cluster.local</host>
+                        <secure>1</secure>
+                        <port from_env="CLICKHOUSE_TCP_SECURE_PORT"></port>
+                        <user from_env="CLICKHOUSE_ADMIN_USER"></user>
+                        <password from_env="CLICKHOUSE_ADMIN_PASSWORD"></password>
+                    </replica>
+                </shard>
+            </default>
+        </remote_servers>
+    </yandex>
+  05-zookeeper.xml: |
+    <yandex>
+        <zookeeper>
+            <node>
+                <host>kx-clickhouse-keeper-0.kx-clickhouse-keeper-headless.kx.svc.cluster.local</host>
+                <port>9281</port>
+                <secure>1</secure>
+            </node>
+            <node>
+                <host>kx-clickhouse-keeper-1.kx-clickhouse-keeper-headless.kx.svc.cluster.local</host>
+                <port>9281</port>
+                <secure>1</secure>
+            </node>
+            <node>
+                <host>kx-clickhouse-keeper-2.kx-clickhouse-keeper-headless.kx.svc.cluster.local</host>
+                <port>9281</port>
+                <secure>1</secure>
+            </node>
+        </zookeeper>    
+    </yandex>
+  06-tls.xml: |
+    <yandex>
+        <tcp_port_secure from_env="CLICKHOUSE_TCP_SECURE_PORT"></tcp_port_secure>
+        <https_port from_env="CLICKHOUSE_HTTPS_PORT"></https_port>
+        <openSSL>
+            <server>
+                <certificateFile>/opt/bitnami/clickhouse/certs/server/tls.crt</certificateFile>
+                <privateKeyFile>/opt/bitnami/clickhouse/certs/server/tls.key</privateKeyFile>
+                <caConfig>/opt/bitnami/clickhouse/certs/ca/tls.crt</caConfig>
+                <cacheSessions>true</cacheSessions>
+                <disableProtocols>sslv2,sslv3</disableProtocols>
+                <preferServerCiphers>true</preferServerCiphers>
+                <verificationMode>relaxed</verificationMode>
+            </server>
+            <client>
+                <loadDefaultCAFile>false</loadDefaultCAFile>
+                <caConfig>/opt/bitnami/clickhouse/certs/ca/tls.crt</caConfig>
+                <cacheSessions>true</cacheSessions>
+                <disableProtocols>sslv2,sslv3</disableProtocols>
+                <preferServerCiphers>true</preferServerCiphers>
+                <verificationMode>relaxed</verificationMode>
+                <invalidCertificateHandler>
+                    <name>AcceptCertificateHandler</name>
+                </invalidCertificateHandler>
+            </client>
+        </openSSL>
+    </yandex>
+  08-sampling.xml: |
+    <yandex>
+        <asynchronous_insert_log remove="1"/>
+        <asynchronous_metric_log remove="1"/>
+        <error_log remove="1"/>
+        <event_log remove="1"/>
+        <latency_log remove="1"/>
+        <metric_log remove="1"/>
+        <query_log remove="1"/>
+        <query_metric_log remove="1"/>
+        <query_thread_log remove="1"/>
+        <query_views_log remove="1"/>
+        <part_log remove="1"/>
+        <text_log remove="1"/>
+        <trace_log remove="1"/>
+        <opentelemetry_span_log remove="1"/>
+        <processors_profile_log remove="1"/>
+    </yandex>
+
+---
+# Source: clickhouse/templates/keeper/configd-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-clickhouse-keeper-configd
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: keeper
+    app.kubernetes.io/part-of: clickhouse
+data:
+  01-raft.xml: |
+    <yandex>
+        <keeper_server>
+            <raft_configuration>
+                <server>
+                    <id>0</id>
+                    <hostname>kx-clickhouse-keeper-0.kx-clickhouse-keeper-headless.kx.svc.cluster.local</hostname>
+                    <port from_env="CLICKHOUSE_KEEPER_RAFT_PORT"></port>
+                </server>
+                <server>
+                    <id>1</id>
+                    <hostname>kx-clickhouse-keeper-1.kx-clickhouse-keeper-headless.kx.svc.cluster.local</hostname>
+                    <port from_env="CLICKHOUSE_KEEPER_RAFT_PORT"></port>
+                </server>
+                <server>
+                    <id>2</id>
+                    <hostname>kx-clickhouse-keeper-2.kx-clickhouse-keeper-headless.kx.svc.cluster.local</hostname>
+                    <port from_env="CLICKHOUSE_KEEPER_RAFT_PORT"></port>
+                </server>
+                <secure>true</secure>
+            </raft_configuration>
+        </keeper_server>
+    </yandex>
+  02-tls.xml: |
+    <yandex>
+        <keeper_server>
+            <tcp_port_secure from_env="CLICKHOUSE_KEEPER_TCP_SECURE_PORT"></tcp_port_secure>
+        </keeper_server>
+        <openSSL>
+            <server>
+                <certificateFile>/opt/bitnami/clickhouse-keeper/certs/keeper/tls.crt</certificateFile>
+                <privateKeyFile>/opt/bitnami/clickhouse-keeper/certs/keeper/tls.key</privateKeyFile>
+                <caConfig>/opt/bitnami/clickhouse-keeper/certs/ca/tls.crt</caConfig>
+                <cacheSessions>true</cacheSessions>
+                <disableProtocols>sslv2,sslv3</disableProtocols>
+                <preferServerCiphers>true</preferServerCiphers>
+                <verificationMode>relaxed</verificationMode>
+            </server>
+            <client>
+                <loadDefaultCAFile>false</loadDefaultCAFile>
+                <caConfig>/opt/bitnami/clickhouse-keeper/certs/ca/tls.crt</caConfig>
+                <cacheSessions>true</cacheSessions>
+                <disableProtocols>sslv2,sslv3</disableProtocols>
+                <preferServerCiphers>true</preferServerCiphers>
+                <verificationMode>relaxed</verificationMode>
+                <invalidCertificateHandler>
+                    <name>AcceptCertificateHandler</name>
+                </invalidCertificateHandler>
+            </client>
+        </openSSL>
+    </yandex>
+
+---
+# Source: clickhouse/templates/headless-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-clickhouse-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+spec:
+  type: ClusterIP
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: http
+      targetPort: http
+      port: 8123
+      protocol: TCP
+    - name: tcp
+      targetPort: tcp
+      port: 9000
+      protocol: TCP
+    - name: tcp-secure
+      targetPort: tcp-secure
+      port: 9440
+      protocol: TCP
+    - name: tcp-mysql
+      targetPort: tcp-mysql
+      port: 9004
+      protocol: TCP
+    - name: tcp-postgresql
+      targetPort: tcp-postgresql
+      port: 9005
+      protocol: TCP
+    - name: http-intersrv
+      targetPort: http-intersrv
+      port: 9009
+      protocol: TCP
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+
+---
+# Source: clickhouse/templates/keeper/headless-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-clickhouse-keeper-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: keeper
+    app.kubernetes.io/part-of: clickhouse
+spec:
+  type: ClusterIP
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: tcp
+      port: 9181
+      protocol: TCP
+      targetPort: tcp
+    - name: tcp-secure
+      port: 9281
+      protocol: TCP
+      targetPort: tcp-secure
+    - name: tcp-raft
+      port: 9234
+      protocol: TCP
+      targetPort: raft
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/component: keeper
+    app.kubernetes.io/part-of: clickhouse
+
+---
+# Source: clickhouse/templates/keeper/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-clickhouse-keeper
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: keeper
+    app.kubernetes.io/part-of: clickhouse
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: tcp
+      port: 9181
+      protocol: TCP
+      targetPort: tcp
+      nodePort: null
+    - name: tcp-secure
+      targetPort: tcp-secure
+      port: 9281
+      protocol: TCP
+      nodePort: null
+    - name: tcp-raft
+      port: 9234
+      protocol: TCP
+      targetPort: raft
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/component: keeper
+    app.kubernetes.io/part-of: clickhouse
+
+---
+# Source: clickhouse/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-clickhouse
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+  annotations:
+    {}
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http
+      targetPort: http
+      port: 8123
+      protocol: TCP
+      nodePort: null
+    - name: https
+      targetPort: https
+      port: 443
+      protocol: TCP
+      nodePort: null
+    - name: tcp
+      targetPort: tcp
+      port: 9000
+      protocol: TCP
+      nodePort: null
+    - name: tcp-secure
+      targetPort: tcp-secure
+      port: 9440
+      protocol: TCP
+      nodePort: null
+    - name: tcp-mysql
+      targetPort: tcp-mysql
+      port: 9004
+      protocol: TCP
+      nodePort: null
+    - name: tcp-postgresql
+      targetPort: tcp-postgresql
+      port: 9005
+      protocol: TCP
+      nodePort: null
+    - name: http-intersrv
+      targetPort: http-intersrv
+      port: 9009
+      protocol: TCP
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+
+---
+# Source: clickhouse/templates/keeper/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-clickhouse-keeper
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: keeper
+    app.kubernetes.io/part-of: clickhouse
+spec:
+  replicas: 3
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: clickhouse
+      app.kubernetes.io/component: keeper
+      app.kubernetes.io/part-of: clickhouse
+  serviceName: kx-clickhouse-keeper-headless
+  updateStrategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/configd-configuration: 5f9c86b09aff2ed8e142f4654a651780f63fbb1e502723d27f4fe0a1f427f420
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: clickhouse
+        app.kubernetes.io/version: 25.7.5
+        helm.sh/chart: clickhouse-9.4.4
+        app.kubernetes.io/component: keeper
+        app.kubernetes.io/part-of: clickhouse
+    spec:
+      
+      automountServiceAccountToken: false
+      serviceAccountName: kx-clickhouse
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: clickhouse
+                    app.kubernetes.io/component: keeper
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+      containers:
+        - name: keeper
+          image: docker.io/bitnami/clickhouse-keeper:25.7.5-debian-12-r0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: CLICKHOUSE_KEEPER_SERVER_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: CLICKHOUSE_KEEPER_TCP_PORT
+              value: "9181"
+            - name: CLICKHOUSE_KEEPER_TCP_SECURE_PORT
+              value: "9281"
+            - name: CLICKHOUSE_KEEPER_RAFT_PORT
+              value: "9234"
+          ports:
+            - name: tcp
+              containerPort: 9181
+            - name: tcp-secure
+              containerPort: 9281
+            - name: raft
+              containerPort: 9234
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            tcpSocket:
+              port: tcp
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            exec:
+              command:
+                - bash
+                - -ec
+                - |
+                  OK=$(exec 3<>/dev/tcp/127.0.0.1/9181; printf 'ruok' >&3; IFS=; tee <&3; exec 3<&-;)
+                  if [[ "${OK}" == "imok" ]]; then exit 0; else exit 1; fi
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/clickhouse-keeper
+            - name: configd-configuration
+              mountPath: /bitnami/clickhouse-keeper/etc/keeper_config.d
+            - name: ca-cert
+              mountPath: /opt/bitnami/clickhouse-keeper/certs/ca
+              readOnly: true
+            - name: keeper-cert
+              mountPath: /opt/bitnami/clickhouse-keeper/certs/keeper
+              readOnly: true
+            - name: empty-dir
+              mountPath: /opt/bitnami/clickhouse-keeper/etc
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/clickhouse-keeper/logs
+              subPath: app-logs-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/clickhouse-keeper/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: configd-configuration
+          configMap:
+            name: kx-clickhouse-keeper-configd
+        - name: ca-cert
+          secret:
+            secretName: kx-clickhouse-ca-crt
+            defaultMode: 256
+        - name: keeper-cert
+          secret:
+            secretName: kx-clickhouse-keeper-crt
+            defaultMode: 256
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+        labels:
+          app.kubernetes.io/instance: kx
+          app.kubernetes.io/name: clickhouse
+          app.kubernetes.io/component: keeper
+          app.kubernetes.io/part-of: clickhouse
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"
+        
+
+---
+# Source: clickhouse/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-clickhouse-shard0
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+    shard: "0"
+spec:
+  replicas: 3
+  podManagementPolicy: "Parallel"
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: clickhouse
+      app.kubernetes.io/component: clickhouse
+      app.kubernetes.io/part-of: clickhouse
+      shard: "0"
+  serviceName: kx-clickhouse-headless
+  updateStrategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/configd-configuration: e9aff0473fc30a7836490da5d04c4df1cb1c87ea371780b48be7dd3c1e34adc2
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: clickhouse
+        app.kubernetes.io/version: 25.7.5
+        helm.sh/chart: clickhouse-9.4.4
+        app.kubernetes.io/component: clickhouse
+        app.kubernetes.io/part-of: clickhouse
+        shard: "0"
+    spec:
+      
+      automountServiceAccountToken: false
+      serviceAccountName: kx-clickhouse
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: clickhouse
+                    app.kubernetes.io/component: clickhouse
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+      containers:
+        - name: clickhouse
+          image: docker.io/bitnami/clickhouse:25.7.5-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: CLICKHOUSE_HTTP_PORT
+              value: "8123"
+            - name: CLICKHOUSE_TCP_PORT
+              value: "9000"
+            - name: CLICKHOUSE_MYSQL_PORT
+              value: "9004"
+            - name: CLICKHOUSE_POSTGRESQL_PORT
+              value: "9005"
+            - name: CLICKHOUSE_INTERSERVER_HTTP_PORT
+              value: "9009"
+            - name: CLICKHOUSE_TCP_SECURE_PORT
+              value: "9440"
+            - name: CLICKHOUSE_HTTPS_PORT
+              value: "8443"
+            - name: CLICKHOUSE_SHARD_ID
+              value: "shard0"
+            - name: CLICKHOUSE_REPLICA_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: CLICKHOUSE_ADMIN_USER
+              value: "default"
+            - name: CLICKHOUSE_ADMIN_PASSWORD_FILE
+              value: /opt/bitnami/clickhouse/secrets/admin-password
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          ports:
+            - name: http
+              containerPort: 8123
+            - name: tcp
+              containerPort: 9000
+            - name: https
+              containerPort: 8443
+            - name: tcp-secure
+              containerPort: 9440
+            - name: tcp-postgresql
+              containerPort: 9005
+            - name: tcp-mysql
+              containerPort: 9004
+            - name: http-intersrv
+              containerPort: 9009
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            tcpSocket:
+              port: http
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              path: /ping
+              port: http
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/clickhouse
+            - name: configd-configuration
+              mountPath: /bitnami/clickhouse/etc/config.d
+            - name: secrets
+              mountPath: /opt/bitnami/clickhouse/secrets
+              readOnly: true
+            - name: ca-cert
+              mountPath: /opt/bitnami/clickhouse/certs/ca
+              readOnly: true
+            - name: server-cert
+              mountPath: /opt/bitnami/clickhouse/certs/server
+              readOnly: true
+            - name: empty-dir
+              mountPath: /opt/bitnami/clickhouse/etc
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/clickhouse/logs
+              subPath: app-logs-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/clickhouse/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: configd-configuration
+          configMap:
+            name: kx-clickhouse-configd
+        - name: secrets
+          secret:
+            secretName: kx-clickhouse
+            defaultMode: 256
+        - name: ca-cert
+          secret:
+            secretName: kx-clickhouse-ca-crt
+            defaultMode: 256
+        - name: server-cert
+          secret:
+            secretName: kx-clickhouse-crt
+            defaultMode: 256
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+        labels:
+          app.kubernetes.io/instance: kx
+          app.kubernetes.io/name: clickhouse
+          app.kubernetes.io/component: clickhouse
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"
+        
+
+---
+# Source: clickhouse/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-clickhouse-shard1
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: clickhouse
+    app.kubernetes.io/version: 25.7.5
+    helm.sh/chart: clickhouse-9.4.4
+    app.kubernetes.io/component: clickhouse
+    app.kubernetes.io/part-of: clickhouse
+    shard: "1"
+spec:
+  replicas: 3
+  podManagementPolicy: "Parallel"
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: clickhouse
+      app.kubernetes.io/component: clickhouse
+      app.kubernetes.io/part-of: clickhouse
+      shard: "1"
+  serviceName: kx-clickhouse-headless
+  updateStrategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/configd-configuration: e9aff0473fc30a7836490da5d04c4df1cb1c87ea371780b48be7dd3c1e34adc2
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: clickhouse
+        app.kubernetes.io/version: 25.7.5
+        helm.sh/chart: clickhouse-9.4.4
+        app.kubernetes.io/component: clickhouse
+        app.kubernetes.io/part-of: clickhouse
+        shard: "1"
+    spec:
+      
+      automountServiceAccountToken: false
+      serviceAccountName: kx-clickhouse
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: clickhouse
+                    app.kubernetes.io/component: clickhouse
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+      containers:
+        - name: clickhouse
+          image: docker.io/bitnami/clickhouse:25.7.5-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: CLICKHOUSE_HTTP_PORT
+              value: "8123"
+            - name: CLICKHOUSE_TCP_PORT
+              value: "9000"
+            - name: CLICKHOUSE_MYSQL_PORT
+              value: "9004"
+            - name: CLICKHOUSE_POSTGRESQL_PORT
+              value: "9005"
+            - name: CLICKHOUSE_INTERSERVER_HTTP_PORT
+              value: "9009"
+            - name: CLICKHOUSE_TCP_SECURE_PORT
+              value: "9440"
+            - name: CLICKHOUSE_HTTPS_PORT
+              value: "8443"
+            - name: CLICKHOUSE_SHARD_ID
+              value: "shard1"
+            - name: CLICKHOUSE_REPLICA_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: CLICKHOUSE_ADMIN_USER
+              value: "default"
+            - name: CLICKHOUSE_ADMIN_PASSWORD_FILE
+              value: /opt/bitnami/clickhouse/secrets/admin-password
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          ports:
+            - name: http
+              containerPort: 8123
+            - name: tcp
+              containerPort: 9000
+            - name: https
+              containerPort: 8443
+            - name: tcp-secure
+              containerPort: 9440
+            - name: tcp-postgresql
+              containerPort: 9005
+            - name: tcp-mysql
+              containerPort: 9004
+            - name: http-intersrv
+              containerPort: 9009
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            tcpSocket:
+              port: http
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              path: /ping
+              port: http
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/clickhouse
+            - name: configd-configuration
+              mountPath: /bitnami/clickhouse/etc/config.d
+            - name: secrets
+              mountPath: /opt/bitnami/clickhouse/secrets
+              readOnly: true
+            - name: ca-cert
+              mountPath: /opt/bitnami/clickhouse/certs/ca
+              readOnly: true
+            - name: server-cert
+              mountPath: /opt/bitnami/clickhouse/certs/server
+              readOnly: true
+            - name: empty-dir
+              mountPath: /opt/bitnami/clickhouse/etc
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/clickhouse/logs
+              subPath: app-logs-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/clickhouse/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: configd-configuration
+          configMap:
+            name: kx-clickhouse-configd
+        - name: secrets
+          secret:
+            secretName: kx-clickhouse
+            defaultMode: 256
+        - name: ca-cert
+          secret:
+            secretName: kx-clickhouse-ca-crt
+            defaultMode: 256
+        - name: server-cert
+          secret:
+            secretName: kx-clickhouse-crt
+            defaultMode: 256
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+        labels:
+          app.kubernetes.io/instance: kx
+          app.kubernetes.io/name: clickhouse
+          app.kubernetes.io/component: clickhouse
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"

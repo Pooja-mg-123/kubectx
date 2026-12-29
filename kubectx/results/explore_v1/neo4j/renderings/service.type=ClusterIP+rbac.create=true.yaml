@@ -1,0 +1,327 @@
+---
+# Source: neo4j/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-neo4j
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/version: 5.26.11
+    helm.sh/chart: neo4j-0.4.14
+    app.kubernetes.io/component: neo4j
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: neo4j
+      app.kubernetes.io/component: neo4j
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 7687
+        - port: 7474
+
+---
+# Source: neo4j/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-neo4j
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/version: 5.26.11
+    helm.sh/chart: neo4j-0.4.14
+    app.kubernetes.io/component: neo4j
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: neo4j
+      app.kubernetes.io/component: neo4j
+
+---
+# Source: neo4j/templates/rbac/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-neo4j
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/version: 5.26.11
+    helm.sh/chart: neo4j-0.4.14
+    app.kubernetes.io/component: neo4j
+automountServiceAccountToken: true
+
+---
+# Source: neo4j/templates/secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-neo4j
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/version: 5.26.11
+    helm.sh/chart: neo4j-0.4.14
+    app.kubernetes.io/component: neo4j
+type: Opaque
+data:
+  password: "T3ZERFhaejNMSWk4TnRnTw=="
+
+---
+# Source: neo4j/templates/rbac/role.yaml
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-neo4j
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/version: 5.26.11
+    helm.sh/chart: neo4j-0.4.14
+    app.kubernetes.io/component: neo4j
+rules:
+  - apiGroups: [""]
+    resources: ["services", "endpoints"]
+    verbs: ["get", "watch", "list"]
+
+---
+# Source: neo4j/templates/rbac/rolebinding.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kx-neo4j
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/version: 5.26.11
+    helm.sh/chart: neo4j-0.4.14
+    app.kubernetes.io/component: neo4j
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kx-neo4j
+subjects:
+  - kind: ServiceAccount
+    name: kx-neo4j
+    namespace: "kx"
+
+---
+# Source: neo4j/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-neo4j
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/version: 5.26.11
+    helm.sh/chart: neo4j-0.4.14
+    app.kubernetes.io/component: neo4j
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: bolt
+      port: 7687
+      protocol: TCP
+      nodePort: null
+    - name: http
+      port: 7474
+      protocol: TCP
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/component: neo4j
+
+---
+# Source: neo4j/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-neo4j
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: neo4j
+    app.kubernetes.io/version: 5.26.11
+    helm.sh/chart: neo4j-0.4.14
+    app.kubernetes.io/component: neo4j
+spec:
+  replicas: 1
+  podManagementPolicy: "Parallel"
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: neo4j
+      app.kubernetes.io/component: neo4j
+  serviceName: kx-neo4j
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: neo4j
+        app.kubernetes.io/version: 5.26.11
+        helm.sh/chart: neo4j-0.4.14
+        app.kubernetes.io/component: neo4j
+    spec:
+      
+      serviceAccountName: kx-neo4j
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: neo4j
+                    app.kubernetes.io/component: neo4j
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+      containers:
+        - name: neo4j
+          image: docker.io/bitnami/neo4j:5.26.11-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: NEO4J_BOLT_PORT_NUMBER
+              value: "7687"
+            - name: NEO4J_HTTP_PORT_NUMBER
+              value: "7474"
+            - name: NEO4J_HOST
+              value: "127.0.0.1"
+            - name: NEO4J_BOLT_ADVERTISED_PORT_NUMBER
+              value: "7687"
+            - name: NEO4J_HTTP_ADVERTISED_PORT_NUMBER
+              value: "7474"
+            - name: NEO4J_PASSWORD_FILE
+              value: "/opt/bitnami/neo4j/secrets/password"
+          envFrom:
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          ports:
+            - name: bolt
+              containerPort: 7687
+            - name: http
+              containerPort: 7474
+          livenessProbe:
+            failureThreshold: 20
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 10
+            tcpSocket:
+              port: bolt
+          readinessProbe:
+            failureThreshold: 20
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 10
+            httpGet:
+              path: /
+              port: http
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/neo4j
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/neo4j/logs
+              subPath: app-logs-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/neo4j/.home
+              subPath: app-home-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/neo4j/plugins
+              subPath: app-plugins-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/neo4j/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/neo4j/run
+              subPath: app-run-dir
+            - name: neo4j-secrets
+              mountPath: /opt/bitnami/neo4j/secrets
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: neo4j-secrets
+          projected:
+            sources:
+              - secret:
+                  name: kx-neo4j
+        - name: data
+          persistentVolumeClaim:
+            claimName: kx-neo4j
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"

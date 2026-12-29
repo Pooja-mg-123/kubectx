@@ -1,0 +1,354 @@
+---
+# Source: ejbca/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-ejbca
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ejbca
+    app.kubernetes.io/version: 9.1.1
+    helm.sh/chart: ejbca-19.0.0
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: ejbca
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8080
+        - port: 8443
+
+---
+# Source: ejbca/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-ejbca
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ejbca
+    app.kubernetes.io/version: 9.1.1
+    helm.sh/chart: ejbca-19.0.0
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: ejbca
+
+---
+# Source: ejbca/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-ejbca
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ejbca
+    app.kubernetes.io/version: 9.1.1
+    helm.sh/chart: ejbca-19.0.0
+automountServiceAccountToken: false
+---
+# Source: ejbca/templates/externaldb-secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-externaldb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ejbca
+    app.kubernetes.io/version: 9.1.1
+    helm.sh/chart: ejbca-19.0.0
+type: Opaque
+data:
+  mariadb-password: ""
+
+---
+# Source: ejbca/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-ejbca
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ejbca
+    app.kubernetes.io/version: 9.1.1
+    helm.sh/chart: ejbca-19.0.0
+type: Opaque
+data:
+  ejbca-admin-password: "QnZpdlVEcUlyTA=="
+
+---
+# Source: ejbca/templates/pvc.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: kx-ejbca
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ejbca
+    app.kubernetes.io/version: 9.1.1
+    helm.sh/chart: ejbca-19.0.0
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "2Gi"
+  
+
+---
+# Source: ejbca/templates/svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-ejbca
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ejbca
+    app.kubernetes.io/version: 9.1.1
+    helm.sh/chart: ejbca-19.0.0
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: null
+    - name: https
+      port: 8443
+      targetPort: https
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: ejbca
+
+---
+# Source: ejbca/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-ejbca
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ejbca
+    app.kubernetes.io/version: 9.1.1
+    helm.sh/chart: ejbca-19.0.0
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: ejbca
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: ejbca
+        app.kubernetes.io/version: 9.1.1
+        helm.sh/chart: ejbca-19.0.0
+      annotations:
+        checksum/secret: a28cc609b528f40f7da625c567f0cdbdfad31cf8d78e6a8607252c21683376a6
+    spec:
+      
+      automountServiceAccountToken: false
+      serviceAccountName: kx-ejbca
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: ejbca
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      priorityClassName: ""
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: prepare-writable-files
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          image: docker.io/bitnami/ejbca:9.1.1-debian-12-r12
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              #!/bin/bash
+
+              . /opt/bitnami/scripts/liblog.sh
+
+              # We need the standalone.conf to be writable but not the rest of the bin folder
+              info "Copying standalone.conf"
+              cp /opt/bitnami/wildfly/bin/standalone.conf /wildfly-standalone-conf-dir
+              info "Writable files successfully copied"
+
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /wildfly-standalone-conf-dir
+              subPath: wildfly-standalone-conf-dir
+      containers:
+        - name: ejbca
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          image: docker.io/bitnami/ejbca:9.1.1-debian-12-r12
+          imagePullPolicy: "IfNotPresent"
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: EJBCA_ADMIN_PASSWORD_FILE
+              value: "/opt/bitnami/ejbca/secrets/ejbca-admin-password"
+            - name: EJBCA_DATABASE_PASSWORD_FILE
+              value: "/opt/bitnami/ejbca/secrets/mariadb-password"
+            - name: EJBCA_ADMIN_USERNAME
+              value: "bitnami"
+            - name: EJBCA_DATABASE_HOST
+              value: "localhost"
+            - name: EJBCA_DATABASE_PORT
+              value: "3306"
+            - name: EJBCA_DATABASE_NAME
+              value: "bitnami_ejbca"
+            - name: EJBCA_DATABASE_USERNAME
+              value: "bn_ejbca"
+            - name: EJBCA_HTTP_PORT_NUMBER
+              value: "8080"
+            - name: EJBCA_HTTPS_PORT_NUMBER
+              value: "8443"
+            - name: EJBCA_HTTPS_ADVERTISED_PORT_NUMBER
+              value: "443"
+            - name: EJBCA_CA_NAME
+              value: "ManagementCA"
+          envFrom:
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: https
+              containerPort: 8443
+            - name: https-pub
+              containerPort: 8442
+            - name: ajp
+              containerPort: 8009
+          livenessProbe:
+            initialDelaySeconds: 500
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 6
+            tcpSocket:
+              port: http
+          readinessProbe:
+            initialDelaySeconds: 500
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 6
+            httpGet:
+              path: /ejbca/doc
+              port: http
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /opt/bitnami/wildfly/standalone
+              subPath: wildfly-standalone-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/wildfly/bin/standalone.conf
+              subPath: wildfly-standalone-conf-dir/standalone.conf
+            - name: empty-dir
+              mountPath: /opt/bitnami/wildfly/tmp
+              subPath: wildfly-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/ejbca/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/wildfly/domain/configuration
+              subPath: wildfly-domain-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/ejbca/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: ejbca-data
+              mountPath: /bitnami/wildfly
+              subPath: wildfly
+            - name: ejbca-secrets
+              mountPath: /opt/bitnami/ejbca/secrets
+          resources:
+            limits:
+              cpu: "3.0"
+              ephemeral-storage: 2Gi
+              memory: 6144Mi
+            requests:
+              cpu: "1.0"
+              ephemeral-storage: 50Mi
+              memory: 3072Mi
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: ejbca-secrets
+          projected:
+            sources:
+              - secret:
+                  name:  kx-ejbca
+              - secret:
+                  name:  kx-externaldb
+        - name: ejbca-data
+          persistentVolumeClaim:
+            claimName: kx-ejbca

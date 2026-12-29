@@ -1,0 +1,820 @@
+---
+# Source: zipkin/charts/cassandra/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cassandra
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9042
+        - port: 7199
+        - port: 7001
+        - port: 7000
+
+---
+# Source: zipkin/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: zipkin
+      app.kubernetes.io/component: zipkin
+      app.kubernetes.io/part-of: zipkin
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9411
+
+---
+# Source: zipkin/charts/cassandra/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cassandra
+
+---
+# Source: zipkin/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: zipkin
+      app.kubernetes.io/component: zipkin
+      app.kubernetes.io/part-of: zipkin
+
+---
+# Source: zipkin/charts/cassandra/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+automountServiceAccountToken: false
+
+---
+# Source: zipkin/templates/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+automountServiceAccountToken: false
+
+---
+# Source: zipkin/charts/cassandra/templates/cassandra-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+type: Opaque
+data:
+  cassandra-password: "b2RMRDJVeFRIRQ=="
+
+
+---
+# Source: zipkin/charts/cassandra/templates/metrics-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-cassandra-metrics-conf
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+    app.kubernetes.io/part-of: cassandra
+    app.kubernetes.io/component: cassandra-exporter
+stringData:
+  config.yml: |-
+    host: localhost:7199
+    ssl: False
+    user:
+    password:
+    listenPort: 8080
+    blacklist:
+      # To profile the duration of jmx call you can start the program with the following options
+      # > java -Dorg.slf4j.simpleLogger.defaultLogLevel=trace -jar cassandra_exporter.jar config.yml --oneshot
+      #
+      # To get intuition of what is done by cassandra when something is called you can look in cassandra
+      # https://github.com/apache/cassandra/tree/trunk/src/java/org/apache/cassandra/metrics
+      # Please avoid to scrape frequently those calls that are iterating over all sstables
+    
+      # Unaccessible metrics (not enough privilege)
+      - java:lang:memorypool:.*usagethreshold.*
+    
+      # Leaf attributes not interesting for us but that are presents in many path
+      - .*:999thpercentile
+      - .*:95thpercentile
+      - .*:fifteenminuterate
+      - .*:fiveminuterate
+      - .*:durationunit
+      - .*:rateunit
+      - .*:stddev
+      - .*:meanrate
+      - .*:mean
+      - .*:min
+    
+      # Path present in many metrics but uninterresting
+      - .*:viewlockacquiretime:.*
+      - .*:viewreadtime:.*
+      - .*:cas[a-z]+latency:.*
+      - .*:colupdatetimedeltahistogram:.*
+    
+      # Mostly for RPC, do not scrap them
+      - org:apache:cassandra:db:.*
+    
+      # columnfamily is an alias for Table metrics
+      # https://github.com/apache/cassandra/blob/8b3a60b9a7dbefeecc06bace617279612ec7092d/src/java/org/apache/cassandra/metrics/TableMetrics.java#L162
+      - org:apache:cassandra:metrics:columnfamily:.*
+    
+      # Should we export metrics for system keyspaces/tables ?
+      - org:apache:cassandra:metrics:[^:]+:system[^:]*:.*
+    
+      # Don't scrap us
+      - com:criteo:nosql:cassandra:exporter:.*
+    
+    maxScrapFrequencyInSec:
+      50:
+        - .*
+    
+      # Refresh those metrics only every hour as it is costly for cassandra to retrieve them
+      3600:
+        - .*:snapshotssize:.*
+        - .*:estimated.*
+        - .*:totaldiskspaceused:.*
+    
+
+---
+# Source: zipkin/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-zipkin-tls-pass
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+type: Opaque
+data:
+  keystore-password: "eUJ5WFFsdXBzNQ=="
+
+---
+# Source: zipkin/charts/cassandra/templates/initdb-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-cassandra-init-scripts
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+    app.kubernetes.io/part-of: cassandra
+data:
+  create_keyspace.cql: |
+    CREATE KEYSPACE bitnami_zipkin WITH REPLICATION = { 'class' : 'SimpleStrategy', 'replication_factor' : 1 };
+
+
+---
+# Source: zipkin/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+data:
+  CASSANDRA_CONTACT_POINTS: kx-cassandra:9042
+  CASSANDRA_KEYSPACE: bitnami_zipkin
+  CASSANDRA_LOCAL_DC: datacenter1
+  CASSANDRA_USERNAME: bn_zipkin
+  QUERY_LOG_LEVEL: INFO
+  QUERY_PORT: "9411"
+  STORAGE_TYPE: cassandra3
+
+---
+# Source: zipkin/charts/cassandra/templates/headless-svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-cassandra-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: intra
+      port: 7000
+      targetPort: intra
+    - name: tls
+      port: 7001
+      targetPort: tls
+    - name: jmx
+      port: 7199
+      targetPort: jmx
+    - name: cql
+      port: 9042
+      targetPort: cql
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: cassandra
+
+---
+# Source: zipkin/charts/cassandra/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: cql
+      port: 9042
+      targetPort: cql
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: cassandra
+
+---
+# Source: zipkin/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 9411
+      targetPort: http
+      protocol: TCP
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+
+---
+# Source: zipkin/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: zipkin
+      app.kubernetes.io/component: zipkin
+      app.kubernetes.io/part-of: zipkin
+  template:
+    metadata:
+      annotations:
+        checksum/config: 480caa2969cf65262301c9afa38fb33f57884bcb9ce1c3e24739dca1ba740af8
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: zipkin
+        app.kubernetes.io/version: 3.5.1
+        helm.sh/chart: zipkin-1.3.11
+        app.kubernetes.io/component: zipkin
+        app.kubernetes.io/part-of: zipkin
+    spec:
+      serviceAccountName: kx-zipkin
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: zipkin
+                    app.kubernetes.io/component: zipkin
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: wait-for-cassandra
+          image: docker.io/bitnami/cassandra:5.0.5-debian-12-r7
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+        
+              set -o errexit
+              set -o nounset
+              set -o pipefail
+        
+              . /opt/bitnami/scripts/libos.sh
+        
+              check_cassandra_keyspace_schema() {
+                  echo "SELECT 1" | cqlsh -u $CASSANDRA_USERNAME -p $CASSANDRA_PASSWORD -e "SELECT keyspace_name FROM system_schema.keyspaces WHERE keyspace_name='${CASSANDRA_KEYSPACE}';"
+              }
+        
+              info "Connecting to the Cassandra instance $CQLSH_HOST:$CQLSH_PORT"
+              if ! retry_while "check_cassandra_keyspace_schema" 12 30; then
+                  error "Could not connect to the database server"
+                  exit 1
+              else
+                  info "Connection check success"
+              fi
+          env:
+            - name: CQLSH_HOST
+              value: "kx-cassandra"
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: CQLSH_PORT
+              value: "9042"
+            - name: CASSANDRA_USERNAME
+              value: "bn_zipkin"
+            - name: CASSANDRA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kx-cassandra
+                  key: cassandra-password
+            - name: CASSANDRA_KEYSPACE
+              value: bn_zipkin
+      containers:
+        - name: zipkin
+          image: docker.io/bitnami/zipkin:3.5.1-debian-12-r5
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              # We need to load all the secret env vars to the system
+              for file in $(find /bitnami/zipkin/secrets -type f); do
+                  env_var_name="$(basename $file)"
+                  echo "Exporting $env_var_name"
+                  export $env_var_name="$(< $file)"
+              done
+              exec start-zipkin
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+          envFrom:
+            - configMapRef:
+                name: kx-zipkin
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          ports:
+            - name: http
+              containerPort: 9411
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /info
+              port: http
+              scheme: HTTP
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /health
+              port: http
+              scheme: HTTP
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: keystore-password
+              mountPath: /bitnami/zipkin/secrets/keystore-password
+            - name: database-password
+              mountPath: /bitnami/zipkin/secrets/database
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: database-password
+          secret:
+            secretName: kx-cassandra
+            items:
+              - key: cassandra-password
+                path: CASSANDRA_PASSWORD
+        - name: keystore-password
+          secret:
+            secretName: kx-zipkin-tls-pass
+            items:
+              - key: keystore-password
+                path: ARMERIA_SSL_KEY_STORE_PASSWORD
+
+---
+# Source: zipkin/charts/cassandra/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cassandra
+  serviceName: kx-cassandra-headless
+  podManagementPolicy: OrderedReady
+  replicas: 1
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: cassandra
+        app.kubernetes.io/version: 5.0.4
+        helm.sh/chart: cassandra-12.3.9
+    spec:
+      
+      automountServiceAccountToken: false
+      serviceAccountName: kx-cassandra
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: cassandra
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      containers:
+        - name: cassandra
+          command:
+            - bash
+            - -ec
+            - |
+              # Node 0 is the password seeder
+              if [[ $POD_NAME =~ (.*)-0$ ]]; then
+                  echo "Setting node as password seeder"
+                  export CASSANDRA_PASSWORD_SEEDER=yes
+              else
+                  # Only node 0 will execute the startup initdb scripts
+                  export CASSANDRA_IGNORE_INITDB_SCRIPTS=1
+              fi
+              /opt/bitnami/scripts/cassandra/entrypoint.sh /opt/bitnami/scripts/cassandra/run.sh
+          image: docker.io/bitnami/cassandra:5.0.4-debian-12-r6
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: CASSANDRA_CLUSTER_NAME
+              value: cassandra
+            - name: CASSANDRA_SEEDS
+              value: "kx-cassandra-0.kx-cassandra-headless.kx.svc.cluster.local"
+            - name: CASSANDRA_PASSWORD_FILE
+              value: /opt/bitnami/cassandra/secrets/cassandra-password
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: CASSANDRA_USER
+              value: "bn_zipkin"
+            - name: CASSANDRA_NUM_TOKENS
+              value: "256"
+            - name: CASSANDRA_DATACENTER
+              value: datacenter1
+            - name: CASSANDRA_ENDPOINT_SNITCH
+              value: SimpleSnitch
+            - name: CASSANDRA_KEYSTORE_LOCATION
+              value: "/opt/bitnami/cassandra/certs/keystore"
+            - name: CASSANDRA_TRUSTSTORE_LOCATION
+              value: "/opt/bitnami/cassandra/certs/truststore"
+            - name: CASSANDRA_RACK
+              value: rack1
+            - name: MAX_HEAP_SIZE
+              value: "384M"
+            - name: HEAP_NEWSIZE
+              value: "256M"
+            - name: CASSANDRA_TRANSPORT_PORT_NUMBER
+              value: "7000"
+            - name: CASSANDRA_JMX_PORT_NUMBER
+              value: "7199"
+            - name: CASSANDRA_CQL_PORT_NUMBER
+              value: "9042"
+            - name: CASSANDRA_CFG_YAML_SASI_INDEXES_ENABLED
+              value: "true"
+          envFrom:
+          livenessProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -ec
+                - |
+                  nodetool info | grep "Native Transport active: true"
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 30
+            successThreshold: 1
+            failureThreshold: 5
+          readinessProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -ec
+                - |
+                  nodetool status | grep -E "^UN\\s+${POD_IP}"
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 30
+            successThreshold: 1
+            failureThreshold: 5
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - bash
+                  - -ec
+                  - nodetool drain
+          ports:
+            - name: intra
+              containerPort: 7000
+            - name: jmx
+              containerPort: 7199
+            - name: cql
+              containerPort: 9042
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 1536Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 1024Mi
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/cassandra
+            - name: cassandra-secrets
+              mountPath: /opt/bitnami/cassandra/secrets
+            - name: init-db-cm
+              mountPath: /docker-entrypoint-initdb.d/configmap
+            
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/cassandra/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/cassandra/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/cassandra/logs
+              subPath: app-logs-dir
+      volumes:
+        - name: metrics-conf
+          secret:
+            secretName: kx-cassandra-metrics-conf
+        - name: cassandra-secrets
+          projected:
+            sources:
+              - secret:
+                  name: kx-cassandra
+        - name: empty-dir
+          emptyDir: {}
+        - name: init-db-cm
+          configMap:
+            name: kx-cassandra-init-scripts
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+        labels:
+          app.kubernetes.io/instance: kx
+          app.kubernetes.io/name: cassandra
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"

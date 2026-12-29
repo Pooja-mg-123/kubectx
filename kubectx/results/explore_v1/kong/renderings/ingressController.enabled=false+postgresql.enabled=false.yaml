@@ -1,0 +1,441 @@
+---
+# Source: kong/templates/migrate-job-networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-kong-migrate
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kong
+    app.kubernetes.io/version: 3.9.1
+    helm.sh/chart: kong-15.4.22
+    app.kubernetes.io/component: server
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: kong
+      app.kubernetes.io/component: migration
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+
+---
+# Source: kong/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-kong
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kong
+    app.kubernetes.io/version: 3.9.1
+    helm.sh/chart: kong-15.4.22
+    app.kubernetes.io/component: server
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: kong
+      app.kubernetes.io/component: server
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8000
+        - port: 8443
+        - port: 8001
+        - port: 8444
+
+---
+# Source: kong/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-kong
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kong
+    app.kubernetes.io/version: 3.9.1
+    helm.sh/chart: kong-15.4.22
+    app.kubernetes.io/component: server
+spec:
+  maxUnavailable: 50%
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: kong
+      app.kubernetes.io/component: server
+
+---
+# Source: kong/templates/external-database-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-kong-external-secret
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kong
+    app.kubernetes.io/version: 3.9.1
+    helm.sh/chart: kong-15.4.22
+    app.kubernetes.io/component: server
+type: Opaque
+data:
+  password: ""
+
+---
+# Source: kong/templates/kong-script-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-kong-scripts
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kong
+    app.kubernetes.io/version: 3.9.1
+    helm.sh/chart: kong-15.4.22
+    app.kubernetes.io/component: server
+data:
+  kong-container-health.sh: |-
+    #!/bin/bash
+
+    set -o errexit
+    set -o nounset
+    set -o pipefail
+
+    # Load libraries
+    . /opt/bitnami/scripts/libos.sh
+    . /opt/bitnami/scripts/libkong.sh
+
+    # Load Kong environment variables
+    . /opt/bitnami/scripts/kong-env.sh
+
+    is_kong_running
+
+  ingress-container-wait-for-kong.sh: |-
+    #!/bin/bash
+
+    echo "Waiting for the Kong container to be ready"
+    if wait-for-port --timeout=300 --host=127.0.0.1 --state=inuse 8000; then
+      echo "Kong container ready"
+    else
+      echo "Kong not ready after 300 seconds"
+      exit 1
+    fi
+
+  ingress-container-start.sh: |-
+    #!/bin/bash
+
+    . /health/ingress-container-wait-for-kong.sh
+
+    kong-ingress-controller
+
+---
+# Source: kong/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-kong
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kong
+    app.kubernetes.io/version: 3.9.1
+    helm.sh/chart: kong-15.4.22
+    app.kubernetes.io/component: server
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - port: 80
+      targetPort: http-proxy
+      protocol: TCP
+      name: http-proxy
+      nodePort: null
+    - port: 443
+      targetPort: https-proxy
+      protocol: TCP
+      name: https-proxy
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: kong
+    app.kubernetes.io/component: server
+
+---
+# Source: kong/templates/dep-ds.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-kong
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kong
+    app.kubernetes.io/version: 3.9.1
+    helm.sh/chart: kong-15.4.22
+    app.kubernetes.io/component: server
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: kong
+      app.kubernetes.io/component: server
+  strategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: kong
+        app.kubernetes.io/version: 3.9.1
+        helm.sh/chart: kong-15.4.22
+        app.kubernetes.io/component: server
+      annotations:
+        checksum/secret: 749e94e7b70d998c429255e6590de806142ef8f52c2b10bad3698b90f83fd76a
+        checksum/configmap-kong: b6ef1c89c71eb623b089c11249ef65d8e64b28e57dc9a972e92e5f9daee6f8bf
+    spec:
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: kong
+                    app.kubernetes.io/component: server
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      containers:
+        - name: kong
+          image: docker.io/bitnami/kong:3.9.1-debian-12-r10
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: KONG_PREFIX
+              value: /opt/bitnami/kong/server
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: KONG_DATABASE
+              value: "postgres"
+            - name: KONG_PG_PASSWORD_FILE
+              value: /opt/bitnami/kong/secrets/password
+            - name: KONG_PG_HOST
+              value: ""
+            - name: KONG_PG_PORT
+              value: "5432"
+            - name: KONG_PG_USER
+              value: "kong"
+          ports:
+            - name: http-proxy
+              containerPort: 8000
+              protocol: TCP
+            - name: https-proxy
+              containerPort: 8443
+              protocol: TCP
+            - name: http-admin
+              containerPort: 8001
+              protocol: TCP
+            - name: https-admin
+              containerPort: 8444
+              protocol: TCP
+          livenessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            exec:
+              command:
+                - pgrep
+                - -f
+                - 'kong start'
+          readinessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            exec:
+              command:
+                - /bin/bash
+                - -ec
+                - /health/kong-container-health.sh
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - kong quit
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 1536Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 1024Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/kong/server
+              subPath: app-server-dir
+            - name: health
+              mountPath: /health
+            - name: kong-secrets
+              mountPath: /opt/bitnami/kong/secrets
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: health
+          configMap:
+            name: kx-kong-scripts
+            defaultMode: 0755
+        - name: kong-secrets
+          secret:
+            secretName: kx-kong-external-secret
+---
+# Source: kong/templates/migrate-job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kx-kong-migrate
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kong
+    app.kubernetes.io/version: 3.9.1
+    helm.sh/chart: kong-15.4.22
+    app.kubernetes.io/component: server
+  annotations:
+    helm.sh/hook: post-install, pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: kong
+        app.kubernetes.io/version: 3.9.1
+        helm.sh/chart: kong-15.4.22
+        app.kubernetes.io/component: migration
+    spec:
+      
+      restartPolicy: OnFailure
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      automountServiceAccountToken: true
+      containers:
+        - name: kong-migrate
+          image: docker.io/bitnami/kong:3.9.1-debian-12-r10
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: KONG_PREFIX
+              value: /opt/bitnami/kong/server
+            - name: KONG_MIGRATE
+              value: "yes"
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: KONG_EXIT_AFTER_MIGRATE
+              value: "yes"
+            - name: KONG_DATABASE
+              value: "postgres"
+            - name: KONG_PG_PASSWORD_FILE
+              value: /opt/bitnami/kong/secrets/password
+            - name: KONG_PG_HOST
+              value: ""
+            - name: KONG_PG_PORT
+              value: "5432"
+            - name: KONG_PG_USER
+              value: "kong"
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/kong/server
+              subPath: app-server-dir
+            - name: kong-secrets
+              mountPath: /opt/bitnami/kong/secrets
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: kong-secrets
+          secret:
+            secretName: kx-kong-external-secret
+

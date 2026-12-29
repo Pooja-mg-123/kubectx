@@ -1,0 +1,940 @@
+---
+# Source: zipkin/charts/cassandra/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cassandra
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9042
+        - port: 7199
+        - port: 7001
+        - port: 7000
+
+---
+# Source: zipkin/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: zipkin
+      app.kubernetes.io/component: zipkin
+      app.kubernetes.io/part-of: zipkin
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9411
+
+---
+# Source: zipkin/charts/cassandra/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cassandra
+
+---
+# Source: zipkin/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: zipkin
+      app.kubernetes.io/component: zipkin
+      app.kubernetes.io/part-of: zipkin
+
+---
+# Source: zipkin/charts/cassandra/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+automountServiceAccountToken: false
+
+---
+# Source: zipkin/templates/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+automountServiceAccountToken: false
+
+---
+# Source: zipkin/charts/cassandra/templates/cassandra-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+type: Opaque
+data:
+  cassandra-password: "NkhDeDk3NnplMw=="
+
+
+---
+# Source: zipkin/charts/cassandra/templates/metrics-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-cassandra-metrics-conf
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+    app.kubernetes.io/part-of: cassandra
+    app.kubernetes.io/component: cassandra-exporter
+stringData:
+  config.yml: |-
+    host: localhost:7199
+    ssl: False
+    user:
+    password:
+    listenPort: 8080
+    blacklist:
+      # To profile the duration of jmx call you can start the program with the following options
+      # > java -Dorg.slf4j.simpleLogger.defaultLogLevel=trace -jar cassandra_exporter.jar config.yml --oneshot
+      #
+      # To get intuition of what is done by cassandra when something is called you can look in cassandra
+      # https://github.com/apache/cassandra/tree/trunk/src/java/org/apache/cassandra/metrics
+      # Please avoid to scrape frequently those calls that are iterating over all sstables
+    
+      # Unaccessible metrics (not enough privilege)
+      - java:lang:memorypool:.*usagethreshold.*
+    
+      # Leaf attributes not interesting for us but that are presents in many path
+      - .*:999thpercentile
+      - .*:95thpercentile
+      - .*:fifteenminuterate
+      - .*:fiveminuterate
+      - .*:durationunit
+      - .*:rateunit
+      - .*:stddev
+      - .*:meanrate
+      - .*:mean
+      - .*:min
+    
+      # Path present in many metrics but uninterresting
+      - .*:viewlockacquiretime:.*
+      - .*:viewreadtime:.*
+      - .*:cas[a-z]+latency:.*
+      - .*:colupdatetimedeltahistogram:.*
+    
+      # Mostly for RPC, do not scrap them
+      - org:apache:cassandra:db:.*
+    
+      # columnfamily is an alias for Table metrics
+      # https://github.com/apache/cassandra/blob/8b3a60b9a7dbefeecc06bace617279612ec7092d/src/java/org/apache/cassandra/metrics/TableMetrics.java#L162
+      - org:apache:cassandra:metrics:columnfamily:.*
+    
+      # Should we export metrics for system keyspaces/tables ?
+      - org:apache:cassandra:metrics:[^:]+:system[^:]*:.*
+    
+      # Don't scrap us
+      - com:criteo:nosql:cassandra:exporter:.*
+    
+    maxScrapFrequencyInSec:
+      50:
+        - .*
+    
+      # Refresh those metrics only every hour as it is costly for cassandra to retrieve them
+      3600:
+        - .*:snapshotssize:.*
+        - .*:estimated.*
+        - .*:totaldiskspaceused:.*
+    
+
+---
+# Source: zipkin/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-zipkin-tls-pass
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+type: Opaque
+data:
+  keystore-password: "SFE5UjVXalJEcQ=="
+
+---
+# Source: zipkin/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-zipkin-ca-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/part-of: zipkin
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURGRENDQWZ5Z0F3SUJBZ0lSQU9QVkNZdWZYTWZxdHI0MzNNbENPL0F3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSmVtbHdhMmx1TFdOaE1CNFhEVEkyTVRFeE5qRXhNakF6TTFvWERUSTNNVEV4TmpFeApNakF6TTFvd0ZERVNNQkFHQTFVRUF4TUplbWx3YTJsdUxXTmhNSUlCSWpBTkJna3Foa2lHOXcwQkFRRUZBQU9DCkFROEFNSUlCQ2dLQ0FRRUFxVUZVUzNZZG9mOUkySkM2Rmx4REp0dEFtSTMzcXFLeFBaSUkrbmVPelpVSkxKT2kKOU9NUk1GSzM0MHNDT0oxeW9vclJiSjZVSnIzYU5ob3ZLR2pnSlhndlgxb1llQ0pORGNmYmk0SW9PeWhVR1hrSgpEVlFpRWphdkdEUEhmTGRza09Oc3VjS3dGYzhCY20vK3dUdjhybWVkckQ1NFJGWG5QSTN4enlrZjFYK1JrYzJYCjBVNGZhcndpRjVlMm4xVVcwS1hIVGRscUsyS0F2U1JkM3VEY3hiR09BWlNFcVNZTDFmQ2hCeVZqZTk2Y0pCZnoKRG1ReThESjJTMjFVVW9WdnY1b0R4VXFPWitHUDZHVlpJbTgvOWpTSlgzVWZ5NFBFTUxqbVlrTkNsWHJWaStDUApRZDJCRmVYdnBzT3RXL01uUTE4NloreHBwMm9JTnpRWVJ4UzVtUUlEQVFBQm8yRXdYekFPQmdOVkhROEJBZjhFCkJBTUNBcVF3SFFZRFZSMGxCQll3RkFZSUt3WUJCUVVIQXdFR0NDc0dBUVVGQndNQ01BOEdBMVVkRXdFQi93UUYKTUFNQkFmOHdIUVlEVlIwT0JCWUVGSmNtYXhxQk9IOGFXTElpdkJLWkV1TVBtSnJWTUEwR0NTcUdTSWIzRFFFQgpDd1VBQTRJQkFRQm5DQmlOUXY1RkJFdEtabkk4VldxYzNNWHJjd1Bqd01BbGdxZE4xUWhIazh0TjYrQkV3QVBnCkppTWdMSUlmbVFhcTFGTWU0M2ZUOEs2bU1YZU5ITnNhbU9jVk50MUVrTXA0TTMyVGoyZ0kzMEw4K0ZJQVdZU2gKVzhDYWRXWnhDREIyWWZYcnVSNHNXdVFoR2NoU2RMUlpUcDY0a3MrRS9iYUh4SWF0bzZWYjNhS2xjbTNWczFqawpOWVhBV1dTQzI4RnJadW1IenFRQTJodlZ2NWY2NmRLam5lR3lLUkpDc21MSXBRY3dycjQ1a3VUZ3JRSS9ySUpXCkpXUXpaRm5DVW4ybFBkd3V2d0dJUDFtdjZNd2cyKzlaZjhabDlSZFhVbWtOdlpSTllIRXg1aENlY0JsTmFJQ1QKRXA3UWp5ZzdGUjRlZk40YVNacFNCSTgxTG9mbG1HdFUKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBcVVGVVMzWWRvZjlJMkpDNkZseERKdHRBbUkzM3FxS3hQWklJK25lT3paVUpMSk9pCjlPTVJNRkszNDBzQ09KMXlvb3JSYko2VUpyM2FOaG92S0dqZ0pYZ3ZYMW9ZZUNKTkRjZmJpNElvT3loVUdYa0oKRFZRaUVqYXZHRFBIZkxkc2tPTnN1Y0t3RmM4QmNtLyt3VHY4cm1lZHJENTRSRlhuUEkzeHp5a2YxWCtSa2MyWAowVTRmYXJ3aUY1ZTJuMVVXMEtYSFRkbHFLMktBdlNSZDN1RGN4YkdPQVpTRXFTWUwxZkNoQnlWamU5NmNKQmZ6CkRtUXk4REoyUzIxVVVvVnZ2NW9EeFVxT1orR1A2R1ZaSW04LzlqU0pYM1VmeTRQRU1Mam1Za05DbFhyVmkrQ1AKUWQyQkZlWHZwc090Vy9NblExODZaK3hwcDJvSU56UVlSeFM1bVFJREFRQUJBb0lCQUNPeFU3SHdNREtUNzh3Lwp4UVpuSVlBbHQzc1VZVGk2UTI5TkJ4aXVzczQyMGk3MDJXWVVKbkZPMkZtVjNWdU1GSHNqbENONFU1elI1NTBHCks1QzFnU05WczRQRHI2cFI3WGJ0QVNicjVVa0lhYWZQaHZHcEh1QkJhTzVOS1JIcmFua3BoS210M1UxVUVLV04KNmFiZFhCMTVXMTVSOURIUS9ja2UwL0lRWlphemp1OVFsaXQ1VlhTRUllUWJmajdhTGlFNEtML2ZKbUViNGFYSQpFaFFyNmM4V1h1TWg5eVNIUjd0MkZOMGlXNU4yQmVvOUxzVnZNR2xnR3B4bjRHUW0yaFRkZVprZ2o3QVlxenNKCjh4REhqeW9rbGlneVlLQkVqRjRtdEluYUdraG5YTk9yNnBBWC84N3lqVTduVDBMQmc4QWFZRS9XZzV0MzlLYzMKQ016aTFRc0NnWUVBMWRUZlM2NjIwWXZ2UEJEM0RYdXdka0J4SFVhemh2RTNUR2lBQmpabTFybDVCamZnSytUZQo5UTlHTFAxaUh5Vy8rT0NsNE9mNlArN3FvcDdHNmpRRTNpdGszdFZPUFhrdGRlMnM4cGVucFhncHBkbTZkOWRuCjNZSnhmaUFSWlo3cGVuWkt4Znl5L3JsZTlGVkJqWDE5NEZRTUwzWTV1bXphbVdBNnNoeC8xaGNDZ1lFQXlxSU4KbzVLalNqNFhabzNTUk1GczFldllESGdNZnpUVVNlejVDSG5tY3hnR3Fwb3EybWJJZ1h2WVE3QkY1ZUZ6RE9EQQppMVlDampnU2FsbnM5c1B0c1o2OHE0WnlXWFdldGR1SzIvdjVBK0s2NUFiSitBSVhQWENXQm9kdzhRRlJYUFJiCjlqQlRoOXJEK1ZHVzU0eEdXVEpTQzBob2lYOU8yWHZrWWx4OWE4OENnWUVBanZiaFNHK0txYlZlZ1JGeXJDQWIKamlSdHZENHQvN1c4M0NndUdIazg3cWxZNGpCdmY4bG95LzJuVktNZ2ZHUzM0a1VJZ3NOMmpGSkhxK3h1WDkzaAp0MHphQnlZa1JuT0RVb3BUREdzYTJrWHB5b28wNHJVeEsyZHdTL3hTeFZlbkVJcVFXYWtuWDZrK2RDdWdSV0kyCnk4cEZ6MkhESFFKMGNRRm1uUGp5KzRjQ2dZQUdZT21LLzUreVE1Z2ErMVhtSWl5WjQwMnV2c3l0Nkd6U1V1cFgKOFBabkl4ZDZvVlcrQUVSSmh5dDhuZnpsU3A2RGhrT3BYekMvWjFaMUVKV2NBdmpsZ1hpdzhZK0I3Mmpxa3BtaAphU0lpbEMyTDVnYlBqc2xLZnRQS0t0Tk1VdDFMenNsaVM0MGxscVphbjgzZlJoUWsxS2V1Z1Q0QkxnZStZdDhDCmxhVEJFd0tCZ0ZvcEtibU9iQ2dIcWpQazc2dkVYR2NCMXBKQWt1OVRGNkNReWE4K1M4cjFtcFEyUlVKMkdnQzMKQXVNMWRCeVJEeTBZNTI2T09EZlhCTTMzMjFsRE9EL1RGKzV2dklIS1FjazVaTUNHRzZaN0UvTFVhSCtnQ3dOVQpjaS9GSnZld2JEbEVEditva0NsSEtYU1pxRkwyUFVUUXdmWnVEZExQRmJXNTFwYUg2TDlkCi0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURGRENDQWZ5Z0F3SUJBZ0lSQU9QVkNZdWZYTWZxdHI0MzNNbENPL0F3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSmVtbHdhMmx1TFdOaE1CNFhEVEkyTVRFeE5qRXhNakF6TTFvWERUSTNNVEV4TmpFeApNakF6TTFvd0ZERVNNQkFHQTFVRUF4TUplbWx3YTJsdUxXTmhNSUlCSWpBTkJna3Foa2lHOXcwQkFRRUZBQU9DCkFROEFNSUlCQ2dLQ0FRRUFxVUZVUzNZZG9mOUkySkM2Rmx4REp0dEFtSTMzcXFLeFBaSUkrbmVPelpVSkxKT2kKOU9NUk1GSzM0MHNDT0oxeW9vclJiSjZVSnIzYU5ob3ZLR2pnSlhndlgxb1llQ0pORGNmYmk0SW9PeWhVR1hrSgpEVlFpRWphdkdEUEhmTGRza09Oc3VjS3dGYzhCY20vK3dUdjhybWVkckQ1NFJGWG5QSTN4enlrZjFYK1JrYzJYCjBVNGZhcndpRjVlMm4xVVcwS1hIVGRscUsyS0F2U1JkM3VEY3hiR09BWlNFcVNZTDFmQ2hCeVZqZTk2Y0pCZnoKRG1ReThESjJTMjFVVW9WdnY1b0R4VXFPWitHUDZHVlpJbTgvOWpTSlgzVWZ5NFBFTUxqbVlrTkNsWHJWaStDUApRZDJCRmVYdnBzT3RXL01uUTE4NloreHBwMm9JTnpRWVJ4UzVtUUlEQVFBQm8yRXdYekFPQmdOVkhROEJBZjhFCkJBTUNBcVF3SFFZRFZSMGxCQll3RkFZSUt3WUJCUVVIQXdFR0NDc0dBUVVGQndNQ01BOEdBMVVkRXdFQi93UUYKTUFNQkFmOHdIUVlEVlIwT0JCWUVGSmNtYXhxQk9IOGFXTElpdkJLWkV1TVBtSnJWTUEwR0NTcUdTSWIzRFFFQgpDd1VBQTRJQkFRQm5DQmlOUXY1RkJFdEtabkk4VldxYzNNWHJjd1Bqd01BbGdxZE4xUWhIazh0TjYrQkV3QVBnCkppTWdMSUlmbVFhcTFGTWU0M2ZUOEs2bU1YZU5ITnNhbU9jVk50MUVrTXA0TTMyVGoyZ0kzMEw4K0ZJQVdZU2gKVzhDYWRXWnhDREIyWWZYcnVSNHNXdVFoR2NoU2RMUlpUcDY0a3MrRS9iYUh4SWF0bzZWYjNhS2xjbTNWczFqawpOWVhBV1dTQzI4RnJadW1IenFRQTJodlZ2NWY2NmRLam5lR3lLUkpDc21MSXBRY3dycjQ1a3VUZ3JRSS9ySUpXCkpXUXpaRm5DVW4ybFBkd3V2d0dJUDFtdjZNd2cyKzlaZjhabDlSZFhVbWtOdlpSTllIRXg1aENlY0JsTmFJQ1QKRXA3UWp5ZzdGUjRlZk40YVNacFNCSTgxTG9mbG1HdFUKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+
+
+---
+# Source: zipkin/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-zipkin-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/part-of: zipkin
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURxakNDQXBLZ0F3SUJBZ0lRQkVpMFRNTXZodVNIZ3FkeFpFZWg0VEFOQmdrcWhraUc5dzBCQVFzRkFEQVUKTVJJd0VBWURWUVFERXdsNmFYQnJhVzR0WTJFd0hoY05Nall4TVRFMk1URXlNRE16V2hjTk1qY3hNVEUyTVRFeQpNRE16V2pBVU1SSXdFQVlEVlFRREV3bHJlQzE2YVhCcmFXNHdnZ0VpTUEwR0NTcUdTSWIzRFFFQkFRVUFBNElCCkR3QXdnZ0VLQW9JQkFRRGMwbEgxYXlKY3ptT3U5TXN6UFErcVRiSHFlMVJqL0hlNkc0TEpteVlYRXVaY2FFSmwKTlJCL2NFRnFmdkFlQ0VTTzNjZkxRL3BPdlJZc3ArT0lUNW5jMDVQVExZS251QUpZenNiRkY2a2FTTGFHcTQwSQpXSUpaV2hQbFZXOHdRNjg0QjJkd2ZnSmdqcm1IWkkxc1doSkJEeUsvQXhDdWx3Z3RGREY0WE4va294Y2I3ZG9DCnVTQ2t4dmFvd1MranhnY1JTMUZKY0xIY1hDdTZJUEEyL3lTdXNiSEhlSHlIdVB6Vm51VmFIN3JWU1NLZDl6VVoKYTY1OFo0WllSY1drblpFdVNJV1I5ekZtKzNQKzRZazNoQ3ZXbDNHTStCbEtid1JZN3ZiTEhNYzJ6b0xyRGNmawpGYnZMeTRuQXNiU3Rwcm5pZ0o4Q2lWdHNIY1IvRUtmbGtYTnBBZ01CQUFHamdmY3dnZlF3RGdZRFZSMFBBUUgvCkJBUURBZ1dnTUIwR0ExVWRKUVFXTUJRR0NDc0dBUVVGQndNQkJnZ3JCZ0VGQlFjREFqQU1CZ05WSFJNQkFmOEUKQWpBQU1COEdBMVVkSXdRWU1CYUFGSmNtYXhxQk9IOGFXTElpdkJLWkV1TVBtSnJWTUlHVEJnTlZIUkVFZ1lzdwpnWWlDSUNvdWEzZ3RlbWx3YTJsdUxtdDRMbk4yWXk1amJIVnpkR1Z5TG14dlkyRnNnaDVyZUMxNmFYQnJhVzR1CmEzZ3VjM1pqTG1Oc2RYTjBaWEl1Ykc5allXeUNJeW91YTNndVkyeDFjM1JsY2k1c2IyTmhiQzV6ZG1NdUpTRnoKS0UxSlUxTkpUa2NwZ2dsc2IyTmhiR2h2YzNTQ0NURXlOeTR3TGpBdU1ZSUphM2d0ZW1sd2EybHVNQTBHQ1NxRwpTSWIzRFFFQkN3VUFBNElCQVFBaThoalM2ZDk3VnF0SDd0YWl5WTJMcDVYRGREOHdSWE56N0tIKy8zaExSV3JJCkF4TWVBWU9oOFBRL0NQTzlmdVhnY3JoaWhFa2ozL1FxVEtsa09ZT3owUWk3RHROdmF2Qys1QVhteHhWRUJUSnIKbWRtMzJENURSYmJCNlZCaFdac2YxRG5kaEtlR1dwdjZxckVPa0NVYzRTNkJYYXA5Q1dPblBBYTlIK3V6TXNCNApobEtHUUZ1cC8xL1lSUE1rN2JtWWFVNFJwVFVjd0kyM29GTEVScVh1STRrVS9jcmRPRGkwNmxoRitKVWVxZmRSCkR4UG9xaEYxMDJvZXdCQmJKOHFCUEtua3Zqd3QvS1JHUzY1NlVTbmQwRTY0ZFZDN1FlUG5KTTlyOVhVSWdoSFAKQVVxcW54dC9QLzkyaHVBUkZRZU5TaVRFaG9VaExzekJJaTZpN0xRcgotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFcEFJQkFBS0NBUUVBM05KUjlXc2lYTTVqcnZUTE16MFBxazJ4Nm50VVkveDN1aHVDeVpzbUZ4TG1YR2hDClpUVVFmM0JCYW43d0hnaEVqdDNIeTBQNlRyMFdMS2ZqaUUrWjNOT1QweTJDcDdnQ1dNN0d4UmVwR2tpMmhxdU4KQ0ZpQ1dWb1Q1VlZ2TUVPdk9BZG5jSDRDWUk2NWgyU05iRm9TUVE4aXZ3TVFycGNJTFJReGVGemY1S01YRyszYQpBcmtncE1iMnFNRXZvOFlIRVV0UlNYQ3gzRndydWlEd052OGtyckd4eDNoOGg3ajgxWjdsV2grNjFVa2luZmMxCkdXdXVmR2VHV0VYRnBKMlJMa2lGa2ZjeFp2dHovdUdKTjRRcjFwZHhqUGdaU204RVdPNzJ5eHpITnM2QzZ3M0gKNUJXN3k4dUp3TEcwcmFhNTRvQ2ZBb2xiYkIzRWZ4Q241WkZ6YVFJREFRQUJBb0lCQUI5TmJkSitndUJVQ05FZApkZ3Z5alJ6RS9HMElXWkNvNTlIenpMNUdlNGVoZXIxQkJ2UncxQllKOUM2a0JaRnU5a1Q5cEZ1b2x4R0FBQkRlCjBHN0dGZXkxK0xVTlg2dzdJSk5mNWRFU1J4QStSdExmKzZpTXRNR2Zkc1dNMmF1bVZKbDZnZUVjN21VQXBtL08KYmJaeWd1R1h3eTJxUWhHZ2F2SWZudG1qUDJ2RXAram9KRktydXVRUjVQS3RLZVhsczFZQzE3OHpsS1MxRVQwRwpIUFBOd3B1eVJCa0gya2FNZDBiR1ZEbnVvUlIzSzBEU08xcHZSL3pFVWV3TXh2RDVNdTJPdTFSdTV5SThqU1c4CnVnbERsY2xPRGdXMFcvaWV5VDlWeVhibDFIMHR6bm51c3huQmk4UTAvSzBmLzNPOS9vOUl5SWtSYTVCMWcwMUYKMlNEU010Y0NnWUVBNG44RHlTaTlmOFlhdGNaRFpLZ1lOakIyaWM2Y3huTHowTnNGQXVDM0Q1a0Qzc2Y4V1JKTApKSG9aVXA0TVlROGFQVU5weFRGVjZ1RDJLMzRHNW5KMjB2VVRreTg1VVVMRVZsTEdGSHhwZEJXclBJNFp6QldrCnZxNFpzNHdmSlVLaUdrZ2pwQkR3TmJKajZDcWN4RTV0dWpNVzN2WE5YbzVsUzZVREhpT3J1QzhDZ1lFQStaWVQKREpBQXM1dmNLeFRWU1NwQUljZ08xNEhLVzNsaE5kUkJrSTduUU1ERGxkb3BZa29GamhaZ1VCVlBnQ09DTVJVZwpJYUk3UE9KdXNmT1ZHOUViNUs5QnlvREZkeVBYd0pnSlFjTDl3VWxUSTFwQzI1dHFXVVAzS3F5K0syNDNMSnpmCi81Z3RZRzJETjg0SGpKZ2REL3REN2hBdUYvVDlVWFVJY1djRWorY0NnWUI2YmMrOUQzR0hQSzA1Ym9jRlJMdDUKcHk2Y0JQdkhaV0dYbHB3WjF4LzhwV2hySnN5bjFQU2JMZ2k4R01SMlBuU2ZndTRNY2tPUDU3UUpCR0YwZFpEMwpMUlE4cmYwY2lLdWFRYm5pWHZHZGx3enRlWjVHSzdqV2ZVTlZRenVlcDJyNks5NWdFK3ZVQ3E1b1U0aFRzRlV0Cm5lb1I4T25tMzYrdmVPMjdmK3FWYndLQmdRRGZLQTBPTFc5REtEZGFHYjErTnBXeTNySk9oQkRQYXg2OHgzUjcKOFJuWmJzRXhxaWRZWjREQ0EwWElOTldwWjVaUGxtanRTYVdYa1ltUitJMjRtbVpMT1Z3azJMQTJEMGtvUFlnQgpVWHdicHhqN3dnZUhYVlZnVFFHaEdXVExaamRVMzByMHVEYlNRZmlTRzlmcUlGUFQ1MEJjaWdEOGtLTXlndWF5CnBuNlF2d0tCZ1FES09IQWpCMldhZHBaRWtBUnBhMG9BQmxxWlQ1ZnNtNmdnbkNVK0RnM1lrMy9wWUZzcXI4TmkKaGNsczBrYy95SnFLdjB2dnhvWHp0NG0yZkRBczJiQnJDV1JnV1Ixd1l4UC9HY2w4U2VxbFdBblNXakFTUjM3SgpMa1VkeEpoeTFhUGtpSFVyTjFIZTV1M005S2lnb0MvU00xcmo1ZWhOL2pSVEV2UWM2QTNuSnc9PQotLS0tLUVORCBSU0EgUFJJVkFURSBLRVktLS0tLQo=
+
+---
+# Source: zipkin/charts/cassandra/templates/initdb-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-cassandra-init-scripts
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+    app.kubernetes.io/part-of: cassandra
+data:
+  create_keyspace.cql: |
+    CREATE KEYSPACE bitnami_zipkin WITH REPLICATION = { 'class' : 'SimpleStrategy', 'replication_factor' : 1 };
+
+
+---
+# Source: zipkin/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+data:
+  ARMERIA_PORTS_0_PORT: "9411"
+  ARMERIA_PORTS_0_PROTOCOLS_0: https
+  ARMERIA_SSL_ENABLED: "true"
+  ARMERIA_SSL_KEY_STORE: /bitnami/zipkin/certs/zipkin.jks
+  ARMERIA_SSL_KEY_STORE_TYPE: JKS
+  CASSANDRA_CONTACT_POINTS: kx-cassandra:9042
+  CASSANDRA_KEYSPACE: bitnami_zipkin
+  CASSANDRA_LOCAL_DC: datacenter1
+  CASSANDRA_USERNAME: bn_zipkin
+  QUERY_LOG_LEVEL: INFO
+  QUERY_PORT: "9411"
+  STORAGE_TYPE: cassandra3
+
+---
+# Source: zipkin/charts/cassandra/templates/headless-svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-cassandra-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: intra
+      port: 7000
+      targetPort: intra
+    - name: tls
+      port: 7001
+      targetPort: tls
+    - name: jmx
+      port: 7199
+      targetPort: jmx
+    - name: cql
+      port: 9042
+      targetPort: cql
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: cassandra
+
+---
+# Source: zipkin/charts/cassandra/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: cql
+      port: 9042
+      targetPort: cql
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: cassandra
+
+---
+# Source: zipkin/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: https
+      port: 9411
+      targetPort: https
+      protocol: TCP
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+
+---
+# Source: zipkin/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-zipkin
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zipkin
+    app.kubernetes.io/version: 3.5.1
+    helm.sh/chart: zipkin-1.3.11
+    app.kubernetes.io/component: zipkin
+    app.kubernetes.io/part-of: zipkin
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: zipkin
+      app.kubernetes.io/component: zipkin
+      app.kubernetes.io/part-of: zipkin
+  template:
+    metadata:
+      annotations:
+        checksum/config: c3b2bb2b1dec40217a652b0a6f91dc823a92fd892d01d6a8cb2c3af930d99cfe
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: zipkin
+        app.kubernetes.io/version: 3.5.1
+        helm.sh/chart: zipkin-1.3.11
+        app.kubernetes.io/component: zipkin
+        app.kubernetes.io/part-of: zipkin
+    spec:
+      serviceAccountName: kx-zipkin
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: zipkin
+                    app.kubernetes.io/component: zipkin
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: wait-for-cassandra
+          image: docker.io/bitnami/cassandra:5.0.5-debian-12-r7
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+        
+              set -o errexit
+              set -o nounset
+              set -o pipefail
+        
+              . /opt/bitnami/scripts/libos.sh
+        
+              check_cassandra_keyspace_schema() {
+                  echo "SELECT 1" | cqlsh -u $CASSANDRA_USERNAME -p $CASSANDRA_PASSWORD -e "SELECT keyspace_name FROM system_schema.keyspaces WHERE keyspace_name='${CASSANDRA_KEYSPACE}';"
+              }
+        
+              info "Connecting to the Cassandra instance $CQLSH_HOST:$CQLSH_PORT"
+              if ! retry_while "check_cassandra_keyspace_schema" 12 30; then
+                  error "Could not connect to the database server"
+                  exit 1
+              else
+                  info "Connection check success"
+              fi
+          env:
+            - name: CQLSH_HOST
+              value: "kx-cassandra"
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: CQLSH_PORT
+              value: "9042"
+            - name: CASSANDRA_USERNAME
+              value: "bn_zipkin"
+            - name: CASSANDRA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: kx-cassandra
+                  key: cassandra-password
+            - name: CASSANDRA_KEYSPACE
+              value: bn_zipkin
+        - name: init-certs
+          image: docker.io/bitnami/zipkin:3.5.1-debian-12-r5
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              set -e
+              # We need to load all the secret env vars to the system
+              for file in $(find /bitnami/zipkin/secrets -type f); do
+                  env_var_name="$(basename $file)"
+                  echo "Exporting $env_var_name"
+                  export $env_var_name="$(< $file)"
+              done
+              if [[ -f "/certs/tls.key" ]] && [[ -f "/certs/tls.crt" ]]; then
+                  openssl pkcs12 -export -in "/certs/tls.crt" \
+                      -passout pass:"${ARMERIA_SSL_KEY_STORE_PASSWORD}" \
+                      -inkey "/certs/tls.key" \
+                      -out "/tmp/keystore.p12"
+                  keytool -importkeystore -srckeystore "/tmp/keystore.p12" \
+                      -srcstoretype PKCS12 \
+                      -srcstorepass "${ARMERIA_SSL_KEY_STORE_PASSWORD}" \
+                      -deststorepass "${ARMERIA_SSL_KEY_STORE_PASSWORD}" \
+                      -destkeystore "/opt/bitnami/zipkin/certs/zipkin.jks"
+                  rm "/tmp/keystore.p12"
+              else
+                  echo "Couldn't find the expected PEM certificates! They are mandatory when encryption via TLS is enabled."
+                  exit 1
+              fi
+          env:
+          volumeMounts:
+            - name: input-tls-certs
+              mountPath: /certs
+            - name: empty-dir
+              mountPath: /opt/bitnami/zipkin/certs
+              subPath: app-processed-certs-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: keystore-password
+              mountPath: /bitnami/zipkin/secrets/keystore-password
+      containers:
+        - name: zipkin
+          image: docker.io/bitnami/zipkin:3.5.1-debian-12-r5
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              # We need to load all the secret env vars to the system
+              for file in $(find /bitnami/zipkin/secrets -type f); do
+                  env_var_name="$(basename $file)"
+                  echo "Exporting $env_var_name"
+                  export $env_var_name="$(< $file)"
+              done
+              exec start-zipkin
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+          envFrom:
+            - configMapRef:
+                name: kx-zipkin
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          ports:
+            - name: https
+              containerPort: 9411
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /info
+              port: https
+              scheme: HTTPS
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /health
+              port: https
+              scheme: HTTPS
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /bitnami/zipkin/certs
+              subPath: app-processed-certs-dir
+            - name: keystore-password
+              mountPath: /bitnami/zipkin/secrets/keystore-password
+            - name: database-password
+              mountPath: /bitnami/zipkin/secrets/database
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: input-tls-certs
+          secret:
+            secretName: kx-zipkin-crt
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        - name: database-password
+          secret:
+            secretName: kx-cassandra
+            items:
+              - key: cassandra-password
+                path: CASSANDRA_PASSWORD
+        - name: keystore-password
+          secret:
+            secretName: kx-zipkin-tls-pass
+            items:
+              - key: keystore-password
+                path: ARMERIA_SSL_KEY_STORE_PASSWORD
+
+---
+# Source: zipkin/charts/cassandra/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-cassandra
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cassandra
+    app.kubernetes.io/version: 5.0.4
+    helm.sh/chart: cassandra-12.3.9
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cassandra
+  serviceName: kx-cassandra-headless
+  podManagementPolicy: OrderedReady
+  replicas: 1
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: cassandra
+        app.kubernetes.io/version: 5.0.4
+        helm.sh/chart: cassandra-12.3.9
+    spec:
+      
+      automountServiceAccountToken: false
+      serviceAccountName: kx-cassandra
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: cassandra
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      containers:
+        - name: cassandra
+          command:
+            - bash
+            - -ec
+            - |
+              # Node 0 is the password seeder
+              if [[ $POD_NAME =~ (.*)-0$ ]]; then
+                  echo "Setting node as password seeder"
+                  export CASSANDRA_PASSWORD_SEEDER=yes
+              else
+                  # Only node 0 will execute the startup initdb scripts
+                  export CASSANDRA_IGNORE_INITDB_SCRIPTS=1
+              fi
+              /opt/bitnami/scripts/cassandra/entrypoint.sh /opt/bitnami/scripts/cassandra/run.sh
+          image: docker.io/bitnami/cassandra:5.0.4-debian-12-r6
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: CASSANDRA_CLUSTER_NAME
+              value: cassandra
+            - name: CASSANDRA_SEEDS
+              value: "kx-cassandra-0.kx-cassandra-headless.kx.svc.cluster.local"
+            - name: CASSANDRA_PASSWORD_FILE
+              value: /opt/bitnami/cassandra/secrets/cassandra-password
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: CASSANDRA_USER
+              value: "bn_zipkin"
+            - name: CASSANDRA_NUM_TOKENS
+              value: "256"
+            - name: CASSANDRA_DATACENTER
+              value: datacenter1
+            - name: CASSANDRA_ENDPOINT_SNITCH
+              value: SimpleSnitch
+            - name: CASSANDRA_KEYSTORE_LOCATION
+              value: "/opt/bitnami/cassandra/certs/keystore"
+            - name: CASSANDRA_TRUSTSTORE_LOCATION
+              value: "/opt/bitnami/cassandra/certs/truststore"
+            - name: CASSANDRA_RACK
+              value: rack1
+            - name: MAX_HEAP_SIZE
+              value: "384M"
+            - name: HEAP_NEWSIZE
+              value: "256M"
+            - name: CASSANDRA_TRANSPORT_PORT_NUMBER
+              value: "7000"
+            - name: CASSANDRA_JMX_PORT_NUMBER
+              value: "7199"
+            - name: CASSANDRA_CQL_PORT_NUMBER
+              value: "9042"
+            - name: CASSANDRA_CFG_YAML_SASI_INDEXES_ENABLED
+              value: "true"
+          envFrom:
+          livenessProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -ec
+                - |
+                  nodetool info | grep "Native Transport active: true"
+            initialDelaySeconds: 60
+            periodSeconds: 30
+            timeoutSeconds: 30
+            successThreshold: 1
+            failureThreshold: 5
+          readinessProbe:
+            exec:
+              command:
+                - /bin/bash
+                - -ec
+                - |
+                  nodetool status | grep -E "^UN\\s+${POD_IP}"
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            timeoutSeconds: 30
+            successThreshold: 1
+            failureThreshold: 5
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - bash
+                  - -ec
+                  - nodetool drain
+          ports:
+            - name: intra
+              containerPort: 7000
+            - name: jmx
+              containerPort: 7199
+            - name: cql
+              containerPort: 9042
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 1536Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 1024Mi
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/cassandra
+            - name: cassandra-secrets
+              mountPath: /opt/bitnami/cassandra/secrets
+            - name: init-db-cm
+              mountPath: /docker-entrypoint-initdb.d/configmap
+            
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/cassandra/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/cassandra/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/cassandra/logs
+              subPath: app-logs-dir
+      volumes:
+        - name: metrics-conf
+          secret:
+            secretName: kx-cassandra-metrics-conf
+        - name: cassandra-secrets
+          projected:
+            sources:
+              - secret:
+                  name: kx-cassandra
+        - name: empty-dir
+          emptyDir: {}
+        - name: init-db-cm
+          configMap:
+            name: kx-cassandra-init-scripts
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+        labels:
+          app.kubernetes.io/instance: kx
+          app.kubernetes.io/name: cassandra
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"

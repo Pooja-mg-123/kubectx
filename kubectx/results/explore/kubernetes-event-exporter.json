@@ -1,0 +1,156 @@
+{
+ "chart": "kubernetes-event-exporter",
+ "version": "3.6.3",
+ "keys_selected": [
+  {
+   "key": "automountServiceAccountToken",
+   "default": true,
+   "category": "Identity",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "rbac.create",
+   "default": true,
+   "category": "Permission",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "serviceAccount.create",
+   "default": true,
+   "category": "Identity",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "serviceAccount.automountServiceAccountToken",
+   "default": false,
+   "category": "Identity",
+   "alternatives": [
+    true
+   ]
+  },
+  {
+   "key": "containerSecurityContext.privileged",
+   "default": false,
+   "category": "Privilege",
+   "alternatives": [
+    true
+   ]
+  },
+  {
+   "key": "networkPolicy.enabled",
+   "default": true,
+   "category": "Isolation",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "networkPolicy.allowExternal",
+   "default": true,
+   "category": "Isolation",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "metrics.enabled",
+   "default": false,
+   "category": "Feature toggle",
+   "alternatives": [
+    true
+   ],
+   "templates": [
+    "metrics-service.yaml"
+   ]
+  }
+ ],
+ "renderings": 15,
+ "failed_renderings": [],
+ "pairs_tried": 6,
+ "pairs_truncated": false,
+ "default_paths": [
+  {
+   "rule": "CTX-01",
+   "severity": "CRITICAL",
+   "entry": "lateral",
+   "workload": "Deployment/kx/kx-kubernetes-event-exporter",
+   "permissions": "read-secrets",
+   "steps": [
+    "entry: lateral (NetworkPolicy allows any source; via containerPort)",
+    "Deployment/kx/kx-kubernetes-event-exporter mounts token of ServiceAccount kx-kubernetes-event-exporter",
+    "permissions: ClusterRole//kx-kubernetes-event-exporter-kx via ClusterRoleBinding//kx-kubernetes-event-exporter-kx (cluster): read-secrets"
+   ],
+   "objects": [
+    "Deployment/kx/kx-kubernetes-event-exporter",
+    "ServiceAccount/kx/kx-kubernetes-event-exporter",
+    "ClusterRoleBinding//kx-kubernetes-event-exporter-kx",
+    "ClusterRole//kx-kubernetes-event-exporter-kx"
+   ]
+  }
+ ],
+ "latent": [
+  {
+   "values": {
+    "containerSecurityContext.privileged": true
+   },
+   "round": 1,
+   "categories": [
+    "Privilege"
+   ],
+   "paths": [
+    {
+     "rule": "CTX-02",
+     "severity": "CRITICAL",
+     "entry": "lateral",
+     "workload": "Deployment/kx/kx-kubernetes-event-exporter",
+     "permissions": "escape",
+     "steps": [
+      "entry: lateral (NetworkPolicy allows any source)",
+      "Deployment/kx/kx-kubernetes-event-exporter escape primitives: privileged:event-exporter",
+      "after escape, token gives: ClusterRole//kx-kubernetes-event-exporter-kx via ClusterRoleBinding//kx-kubernetes-event-exporter-kx (cluster): read-secrets"
+     ],
+     "objects": [
+      "Deployment/kx/kx-kubernetes-event-exporter",
+      "ServiceAccount/kx/kx-kubernetes-event-exporter",
+      "ClusterRoleBinding//kx-kubernetes-event-exporter-kx",
+      "ClusterRole//kx-kubernetes-event-exporter-kx"
+     ]
+    }
+   ],
+   "rendering": "results\\explore\\kubernetes-event-exporter\\renderings\\containerSecurityContext.privileged=true.yaml"
+  }
+ ],
+ "path_removing_values": [
+  {
+   "values": {
+    "automountServiceAccountToken": false
+   },
+   "removes": [
+    "Deployment/kx/kx-kubernetes-event-exporter -> read-secrets"
+   ]
+  },
+  {
+   "values": {
+    "rbac.create": false
+   },
+   "removes": [
+    "Deployment/kx/kx-kubernetes-event-exporter -> read-secrets"
+   ]
+  },
+  {
+   "values": {
+    "networkPolicy.allowExternal": false
+   },
+   "removes": [
+    "Deployment/kx/kx-kubernetes-event-exporter -> read-secrets"
+   ]
+  }
+ ],
+ "seconds": 2.13
+}

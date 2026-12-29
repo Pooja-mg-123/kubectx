@@ -1,0 +1,449 @@
+---
+# Source: jenkins/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-jenkins
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jenkins
+    app.kubernetes.io/version: 2.516.2
+    helm.sh/chart: jenkins-13.6.17
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: jenkins
+
+---
+# Source: jenkins/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-jenkins
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jenkins
+    app.kubernetes.io/version: 2.516.2
+    helm.sh/chart: jenkins-13.6.17
+automountServiceAccountToken: false
+
+---
+# Source: jenkins/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-jenkins
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jenkins
+    app.kubernetes.io/version: 2.516.2
+    helm.sh/chart: jenkins-13.6.17
+type: Opaque
+data:
+  jenkins-password: "Nk9XTWhlZW5PYQ=="
+
+---
+# Source: jenkins/templates/casc-cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-jenkins-casc
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jenkins
+    app.kubernetes.io/version: 2.516.2
+    helm.sh/chart: jenkins-13.6.17
+data:
+  config-as-code-default.yaml: |-
+    jenkins:
+
+---
+# Source: jenkins/templates/pvc.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: kx-jenkins
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jenkins
+    app.kubernetes.io/version: 2.516.2
+    helm.sh/chart: jenkins-13.6.17
+  annotations:
+    volume.alpha.kubernetes.io/storage-class: default
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "8Gi"
+  
+
+---
+# Source: jenkins/templates/role.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kx-jenkins
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jenkins
+    app.kubernetes.io/version: 2.516.2
+    helm.sh/chart: jenkins-13.6.17
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - "configmaps"
+    verbs:
+      - "get"
+      - "watch"
+      - "list"
+
+---
+# Source: jenkins/templates/rolebinding.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kx-jenkins
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jenkins
+    app.kubernetes.io/version: 2.516.2
+    helm.sh/chart: jenkins-13.6.17
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kx-jenkins
+subjects:
+  - kind: ServiceAccount
+    name: kx-jenkins
+    namespace: "kx"
+
+---
+# Source: jenkins/templates/controller-svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-jenkins
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jenkins
+    app.kubernetes.io/version: 2.516.2
+    helm.sh/chart: jenkins-13.6.17
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: "Cluster"
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 80
+      protocol: TCP
+      targetPort: http
+    - name: https
+      port: 443
+      protocol: TCP
+      targetPort: https
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: jenkins
+    app.kubernetes.io/component: jenkins-controller
+
+---
+# Source: jenkins/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-jenkins
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jenkins
+    app.kubernetes.io/version: 2.516.2
+    helm.sh/chart: jenkins-13.6.17
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: jenkins
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: jenkins
+        app.kubernetes.io/version: 2.516.2
+        helm.sh/chart: jenkins-13.6.17
+        app.kubernetes.io/component: jenkins-controller
+      annotations:
+        checksum/secrets: 305da5aa8a417e1b9b442abe96e9bbc4cfd0af32d9c187aa6b27e2525715d371
+    spec:
+      serviceAccountName: kx-jenkins
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: jenkins
+                    app.kubernetes.io/component: jenkins-controller
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      containers:
+        - name: jenkins
+          image: docker.io/bitnami/jenkins:2.516.2-debian-12-r0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: JENKINS_USERNAME
+              value: "user"
+            - name: JENKINS_PASSWORD_FILE
+              value: "/opt/bitnami/jenkins/secrets/jenkins-password"
+            - name: JENKINS_HOME
+              value: "/bitnami/jenkins/home"
+            - name: JENKINS_SKIP_BOOTSTRAP
+              value: "no"
+            - name: JENKINS_HOST
+              value: ""
+            - name: JENKINS_EXTERNAL_HTTP_PORT_NUMBER
+              value: "80"
+            - name: JENKINS_EXTERNAL_HTTPS_PORT_NUMBER
+              value: "443"
+            - name: JENKINS_PLUGINS_LATEST
+              value: "true"
+            - name: JENKINS_PLUGINS_LATEST_SPECIFIED
+              value: "false"
+            - name: JENKINS_SKIP_IMAGE_PLUGINS
+              value: "false"
+            - name: JENKINS_OVERRIDE_PLUGINS
+              value: "false"
+            - name: CASC_JENKINS_CONFIG
+              value: "$(JENKINS_HOME)/casc_configs"
+            - name: CASC_RELOAD_TOKEN
+              value: "$(POD_NAME)"
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: https
+              containerPort: 8443
+              protocol: TCP
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 180
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+            successThreshold: 1
+          readinessProbe:
+            httpGet:
+              path: /login
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+            successThreshold: 1
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 1536Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 1024Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/jenkins/plugins
+              subPath: app-plugins-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/jenkins/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/jenkins/logs
+              subPath: app-logs-dir
+            - name: jenkins-data
+              mountPath: /bitnami/jenkins
+            - name: jenkins-secrets
+              mountPath: /opt/bitnami/jenkins/secrets
+            - name: config-as-code-mountpoint
+              mountPath: /usr/share/jenkins/ref/casc_configs
+        - name: reload-configuration-as-code
+          image: docker.io/bitnami/jenkins:2.516.2-debian-12-r0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              set -o errexit
+              set -o nounset
+              set -o pipefail
+
+              . /opt/bitnami/scripts/libjenkins.sh
+
+              get_configmap() {
+                local -r print_output=${1:-false}
+
+                local -r apiserver="https://kubernetes.default.svc"
+                local -r sa_dir="/var/run/secrets/kubernetes.io/serviceaccount"
+                local -r token=$(cat "${sa_dir}/token")
+                local -r ca_cert="${sa_dir}/ca.crt"
+                local -r url="${apiserver}/api/v1/namespaces/${NAMESPACE}/configmaps/${CONFIGMAP_NAME}"
+
+                local command=("curl" "-s" --cacert "${ca_cert}" "-H" "Authorization: Bearer ${token}" "-H" "Accept: application/json" "${url}")
+
+                if ! is_boolean_yes "$print_output"; then
+                  command+=("--fail" "-o" "/old_copy/cm.json")
+                fi
+                "${command[@]}"
+              }
+
+              trigger_config_reload() {
+                local -r jenkins_host="http://localhost:8080"
+                local -r url="${jenkins_host}/reload-configuration-as-code/?casc-reload-token=$(POD_NAME)"
+                local command=("curl" "-s" "--fail" "-X" "POST" "${url}")
+
+                "${command[@]}"
+              }
+
+              # Variables
+              k8s_api_retries=12
+              k8s_api_sleep=5
+              jenkins_casc_reload_retries=12
+              jenkins_casc_reload_sleep=10
+
+              sleep "360"
+
+              while true; do
+                # Download configmap content
+                if ! retry_while 'get_configmap' "$k8s_api_retries" "$k8s_api_sleep"; then
+                  error "Failed to obtain the ConfigMap. Please check the following error message:\n $(get_configmap "true")"
+                  exit 1
+                else
+                  if [[ -d "/bitnami/jenkins/home/casc_configs" ]]; then
+                    # Remove existing config-as-code files
+                    rm  -rf /bitnami/jenkins/home/casc_configs
+                  fi
+                  # Create target directories
+                  mkdir -p /bitnami/jenkins/home/casc_configs /old_copy/casc_configs
+                  # Copy files defined in the ConfigMap
+                  for file in $(jq -rc '.data | keys[]' "/old_copy/cm.json"); do
+                    jq -r ".data.\"${file}\"" "/old_copy/cm.json" > "/bitnami/jenkins/home/casc_configs/${file}"
+                  done
+                  # Remove configmap json file
+                  rm /old_copy/cm.json
+                  # Compare running configuration and new configuration
+                  if [[ -d /old_copy/casc_configs && -d /bitnami/jenkins/home/casc_configs ]] && ! diff -q /old_copy/casc_configs /bitnami/jenkins/home/casc_configs; then
+                    if ! retry_while "trigger_config_reload" "$jenkins_casc_reload_retries" "$jenkins_casc_reload_sleep"; then
+                        error "Failed to trigger config reload."
+                    else
+                      info "Configuration successfully applied"
+                      # Copy running configuration to compare in the next iteration
+                      cp -rf /bitnami/jenkins/home/casc_configs /old_copy/
+                    fi
+                  fi
+                fi
+                sleep 10
+              done
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: CONFIGMAP_NAME
+              value: kx-jenkins-casc
+            - name: NAMESPACE
+              value: "kx"
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: jenkins-data
+              mountPath: /bitnami/jenkins
+            - name: empty-dir
+              mountPath: /old_copy
+              subPath: app-casc-tmp-dir
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: jenkins-secrets
+          projected:
+            sources:
+              - secret:
+                  name: kx-jenkins
+        - name: jenkins-data
+          persistentVolumeClaim:
+            claimName: kx-jenkins
+        - name: config-as-code-mountpoint
+          configMap:
+            name: kx-jenkins-casc

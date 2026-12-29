@@ -1,0 +1,849 @@
+---
+# Source: jaeger/templates/migrate-networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-jaeger-migrate
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/component: migration
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: jaeger
+      app.kubernetes.io/component: migration
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+
+---
+# Source: jaeger/templates/query/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-jaeger-query
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/component: query
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: jaeger
+      app.kubernetes.io/component: query
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 16686
+        - port: 16685
+        - port: 8888
+
+---
+# Source: jaeger/templates/collector/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name:  kx-jaeger-collector
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/part-of: jaeger
+    app.kubernetes.io/component: collector
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: jaeger
+      app.kubernetes.io/part-of: jaeger
+      app.kubernetes.io/component: collector
+
+---
+# Source: jaeger/templates/query/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name:  kx-jaeger-query
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/part-of: jaeger
+    app.kubernetes.io/component: query
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: jaeger
+      app.kubernetes.io/part-of: jaeger
+      app.kubernetes.io/component: query
+
+---
+# Source: jaeger/templates/collector/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name:  kx-jaeger-collector
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/part-of: jaeger
+    app.kubernetes.io/component: collector
+automountServiceAccountToken: false
+
+---
+# Source: jaeger/templates/query/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name:  kx-jaeger-query
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/part-of: jaeger
+    app.kubernetes.io/component: query
+automountServiceAccountToken: false
+
+---
+# Source: jaeger/templates/collector/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-jaeger-collector
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/component: collector
+data:
+  collector-config.yaml: |-
+    exporters:
+      jaeger_storage_exporter:
+        trace_storage: jaeger_storage
+    extensions:
+      healthcheckv2:
+        http:
+          endpoint: ${env:COLLECTOR_HEALTHCHECK_HOST_PORT}
+        use_v2: true
+      jaeger_storage:
+        backends:
+          jaeger_storage:
+            cassandra:
+              connection:
+                auth:
+                  basic:
+                    allowed_authenticators:
+                    - org.apache.cassandra.auth.PasswordAuthenticator
+                    password: ${env:CASSANDRA_PASSWORD}
+                    username: ${env:CASSANDRA_USERNAME}
+                servers:
+                - ${env:CASSANDRA_SERVERS}:${env:CASSANDRA_PORT}
+                tls:
+                  insecure: true
+              schema:
+                create: true
+                datacenter: ${env:CASSANDRA_DATACENTER}
+                keyspace: ${env:CASSANDRA_KEYSPACE}
+    processors:
+      batch: null
+    receivers:
+      jaeger:
+        protocols:
+          grpc:
+            endpoint: ${env:COLLECTOR_JAEGER_GRPC_SERVER_HOST_PORT}
+          thrift_http:
+            endpoint: ${env:COLLECTOR_JAEGER_THRIFT_HTTP_HOST_PORT}
+      otlp:
+        protocols:
+          grpc:
+            endpoint: ${env:COLLECTOR_OTLP_GRPC_HOST_PORT}
+          http:
+            endpoint: ${env:COLLECTOR_OTLP_HTTP_HOST_PORT}
+      zipkin:
+        endpoint: ${env:COLLECTOR_ZIPKIN_HOST_PORT}
+    service:
+      extensions:
+      - jaeger_storage
+      - healthcheckv2
+      pipelines:
+        traces:
+          exporters:
+          - jaeger_storage_exporter
+          processors:
+          - batch
+          receivers:
+          - otlp
+          - jaeger
+          - zipkin
+      telemetry:
+        logs:
+          level: info
+        metrics:
+          level: detailed
+          readers:
+          - pull:
+              exporter:
+                prometheus:
+                  host: 0.0.0.0
+                  port: ${env:COLLECTOR_METRICS_PORT}
+        resource:
+          service.name: jaeger-collector
+
+---
+# Source: jaeger/templates/query/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-jaeger-query
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/component: query
+data:
+  query-config.yaml: |-
+    exporters:
+      nop: null
+    extensions:
+      healthcheckv2:
+        http:
+          endpoint: ${env:QUERY_HEALTHCHECK_HOST_PORT}
+        use_v2: true
+      jaeger_query:
+        grpc:
+          endpoint: ${env:QUERY_GRPC_SERVER_HOST_PORT}
+        http:
+          endpoint: ${env:QUERY_HTTP_SERVER_HOST_PORT}
+        storage:
+          traces: jaeger_storage
+      jaeger_storage:
+        backends:
+          jaeger_storage:
+            cassandra:
+              connection:
+                auth:
+                  basic:
+                    allowed_authenticators:
+                    - org.apache.cassandra.auth.PasswordAuthenticator
+                    password: ${env:CASSANDRA_PASSWORD}
+                    username: ${env:CASSANDRA_USERNAME}
+                servers:
+                - ${env:CASSANDRA_SERVERS}:${env:CASSANDRA_PORT}
+                tls:
+                  insecure: true
+              schema:
+                create: true
+                datacenter: ${env:CASSANDRA_DATACENTER}
+                keyspace: ${env:CASSANDRA_KEYSPACE}
+    processors:
+      batch: null
+    receivers:
+      nop: null
+    service:
+      extensions:
+      - jaeger_storage
+      - jaeger_query
+      - healthcheckv2
+      pipelines:
+        traces:
+          exporters:
+          - nop
+          processors:
+          - batch
+          receivers:
+          - nop
+      telemetry:
+        logs:
+          level: info
+        metrics:
+          level: detailed
+          readers:
+          - pull:
+              exporter:
+                prometheus:
+                  host: 0.0.0.0
+                  port: ${env:QUERY_METRICS_PORT}
+        resource:
+          service.name: jaeger-query
+
+---
+# Source: jaeger/templates/collector/service.yml
+apiVersion: v1
+kind: Service
+metadata:
+  name:  kx-jaeger-collector
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/part-of: jaeger
+    app.kubernetes.io/component: collector
+  annotations:
+    prometheus.io/path: /metrics
+    prometheus.io/port: "8888"
+    prometheus.io/scrape: "true"
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: otlp-grpc
+      port: 4317
+      targetPort: 4317
+      nodePort: null
+    - name: otlp-http
+      port: 4318
+      targetPort: 4318
+      nodePort: null
+    - name: jaeger-grpc
+      port: 14250
+      targetPort: 14250
+      nodePort: null
+    - name: jaeger-http-thrift
+      port: 14268
+      targetPort: 14268
+      nodePort: null
+    - name: zipkin
+      port: 9411
+      targetPort: 9411
+      nodePort: null
+    - name: metrics
+      port: 8888
+      targetPort: 8888
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/part-of: jaeger
+    app.kubernetes.io/component: collector
+
+---
+# Source: jaeger/templates/query/service.yml
+apiVersion: v1
+kind: Service
+metadata:
+  name:  kx-jaeger-query
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/part-of: jaeger
+    app.kubernetes.io/component: query
+  annotations:
+    prometheus.io/path: /metrics
+    prometheus.io/port: "8888"
+    prometheus.io/scrape: "true"
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: grpc
+      port: 16685
+      targetPort: 16685
+      nodePort: null
+    - name: http
+      port: 16686
+      targetPort: 16686
+      nodePort: null
+    - name: metrics
+      port: 8888
+      targetPort: 8888
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/part-of: jaeger
+    app.kubernetes.io/component: query
+
+---
+# Source: jaeger/templates/collector/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name:  kx-jaeger-collector
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/part-of: jaeger
+    app.kubernetes.io/component: collector
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: jaeger
+  replicas: 1
+  strategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: jaeger
+        app.kubernetes.io/version: 2.9.0
+        helm.sh/chart: jaeger-6.0.5
+        app.kubernetes.io/part-of: jaeger
+        app.kubernetes.io/component: collector
+      annotations:
+        checksum/configmap: 3fef87dcb6cf0e0b80f7a1385aafdf90658d05c6d06d4af94dbd45b04815978f
+    spec:
+      
+      automountServiceAccountToken: false
+      priorityClassName: ""
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: jaeger
+                    app.kubernetes.io/component: collector
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        
+        - name: jaeger-cassandra-ready-check
+          image: docker.io/bitnami/cassandra:5.0.5-debian-12-r7
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              #!/bin/bash
+        
+              set -o errexit
+              set -o nounset
+              set -o pipefail
+        
+              . /opt/bitnami/scripts/libos.sh
+        
+              check_cassandra_keyspace_schema() {
+                  echo "SELECT 1" | cqlsh -u $CASSANDRA_USERNAME -p $CASSANDRA_PASSWORD -e "SELECT keyspace_name FROM system_schema.keyspaces WHERE keyspace_name='${CASSANDRA_KEYSPACE}';"
+              }
+        
+              info "Connecting to the Cassandra instance $CQLSH_HOST:$CQLSH_PORT"
+              if ! retry_while "check_cassandra_keyspace_schema" 12 30; then
+                error "Could not connect to the database server"
+                exit 1
+              else
+                info "Connection check success"
+              fi
+          env:
+            - name: CQLSH_HOST
+              value: ""
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: CQLSH_PORT
+              value: "9042"
+            - name: CASSANDRA_USERNAME
+              value: "bn_jaeger"
+            - name: CASSANDRA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: 
+                  key: 
+            - name: CASSANDRA_KEYSPACE
+              value: bitnami_jaeger
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+      containers:
+        - name: jaeger-collector
+          image: docker.io/bitnami/jaeger:2.9.0-debian-12-r1
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - "--config"
+            - "/opt/bitnami/jaeger/conf/collector-config.yaml"
+          ports:
+            - name: grpc-otlp
+              containerPort: 4317
+            - name: http-otlp
+              containerPort: 4318
+            - name: grpc-jaeger
+              containerPort: 14250
+            - name: http-jaeger-tf
+              containerPort: 14268
+            - name: zipkin
+              containerPort: 9411
+            - name: metrics
+              containerPort: 8888
+            - name: healthcheck
+              containerPort: 13133
+          env:
+            - name: CASSANDRA_SERVERS
+              value: ""
+            - name: CASSANDRA_PORT
+              value: "9042"
+            - name: CASSANDRA_USERNAME
+              value: "bn_jaeger"
+            - name: CASSANDRA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: 
+                  key: 
+            - name: CASSANDRA_KEYSPACE
+              value: bitnami_jaeger
+            - name: CASSANDRA_DATACENTER
+              value: "dc1"
+            - name: COLLECTOR_OTLP_GRPC_HOST_PORT
+              value: ":4317"
+            - name: COLLECTOR_OTLP_HTTP_HOST_PORT
+              value: ":4318"
+            - name: COLLECTOR_JAEGER_GRPC_SERVER_HOST_PORT
+              value: ":14250"
+            - name: COLLECTOR_JAEGER_THRIFT_HTTP_HOST_PORT
+              value: ":14268"
+            - name: COLLECTOR_ZIPKIN_HOST_PORT
+              value: ":9411"
+            - name: COLLECTOR_HEALTHCHECK_HOST_PORT
+              value: ":13133"
+            - name: COLLECTOR_METRICS_PORT
+              value: "8888"
+            - name: BITNAMI_DEBUG
+              value: "false"
+          envFrom:
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              path: /status
+              port: healthcheck
+          readinessProbe:
+            failureThreshold: 15
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              path: /status
+              port: healthcheck
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          volumeMounts:
+            - name: configuration
+              mountPath: /opt/bitnami/jaeger/conf
+      volumes:
+        - name: configuration
+          configMap:
+            name: kx-jaeger-collector
+
+---
+# Source: jaeger/templates/query/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name:  kx-jaeger-query
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: jaeger
+    app.kubernetes.io/version: 2.9.0
+    helm.sh/chart: jaeger-6.0.5
+    app.kubernetes.io/part-of: jaeger
+    app.kubernetes.io/component: query
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: jaeger
+  replicas: 1
+  strategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: jaeger
+        app.kubernetes.io/version: 2.9.0
+        helm.sh/chart: jaeger-6.0.5
+        app.kubernetes.io/part-of: jaeger
+        app.kubernetes.io/component: query
+      annotations:
+        checksum/configmap: 39ce111c9f2128999019325e6e2e01128a65964ced377c09a14869315d6800ea
+    spec:
+      
+      automountServiceAccountToken: false
+      priorityClassName: ""
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: jaeger
+                    app.kubernetes.io/component: query
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        
+        - name: jaeger-cassandra-ready-check
+          image: docker.io/bitnami/cassandra:5.0.5-debian-12-r7
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              #!/bin/bash
+        
+              set -o errexit
+              set -o nounset
+              set -o pipefail
+        
+              . /opt/bitnami/scripts/libos.sh
+        
+              check_cassandra_keyspace_schema() {
+                  echo "SELECT 1" | cqlsh -u $CASSANDRA_USERNAME -p $CASSANDRA_PASSWORD -e "SELECT keyspace_name FROM system_schema.keyspaces WHERE keyspace_name='${CASSANDRA_KEYSPACE}';"
+              }
+        
+              info "Connecting to the Cassandra instance $CQLSH_HOST:$CQLSH_PORT"
+              if ! retry_while "check_cassandra_keyspace_schema" 12 30; then
+                error "Could not connect to the database server"
+                exit 1
+              else
+                info "Connection check success"
+              fi
+          env:
+            - name: CQLSH_HOST
+              value: ""
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: CQLSH_PORT
+              value: "9042"
+            - name: CASSANDRA_USERNAME
+              value: "bn_jaeger"
+            - name: CASSANDRA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: 
+                  key: 
+            - name: CASSANDRA_KEYSPACE
+              value: bitnami_jaeger
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+      containers:
+        - name: jaeger-query
+          image: docker.io/bitnami/jaeger:2.9.0-debian-12-r1
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - "--config"
+            - "/opt/bitnami/jaeger/conf/query-config.yaml"
+          ports:
+            - name: http
+              containerPort: 16686
+            - name: grpc
+              containerPort: 16685
+            - name: healthcheck
+              containerPort: 13133
+            - name: metrics
+              containerPort: 8888
+          env:
+            - name: CASSANDRA_SERVERS
+              value: ""
+            - name: CASSANDRA_PORT
+              value: "9042"
+            - name: CASSANDRA_USERNAME
+              value: "bn_jaeger"
+            - name: CASSANDRA_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: 
+                  key: 
+            - name: CASSANDRA_KEYSPACE
+              value: bitnami_jaeger
+            - name: CASSANDRA_DATACENTER
+              value: "dc1"
+            - name: QUERY_HTTP_SERVER_HOST_PORT
+              value: ":16686"
+            - name: QUERY_GRPC_SERVER_HOST_PORT
+              value: ":16685"
+            - name: QUERY_HEALTHCHECK_HOST_PORT
+              value: ":13133"
+            - name: QUERY_METRICS_PORT
+              value: "8888"
+            - name: BITNAMI_DEBUG
+              value: "false"
+          envFrom:
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              path: /status
+              port: healthcheck
+          readinessProbe:
+            failureThreshold: 15
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              path: /status
+              port: healthcheck
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          volumeMounts:
+            - name: configuration
+              mountPath: /opt/bitnami/jaeger/conf
+      volumes:
+        - name: configuration
+          configMap:
+            name: kx-jaeger-query

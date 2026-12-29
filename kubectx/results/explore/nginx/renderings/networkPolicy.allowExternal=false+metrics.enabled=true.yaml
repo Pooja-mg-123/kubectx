@@ -1,0 +1,389 @@
+---
+# Source: nginx/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-nginx
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nginx
+    app.kubernetes.io/version: 1.31.8
+    helm.sh/chart: nginx-25.2.14
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: nginx
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8080
+        - port: 8443
+        - port: 9113
+      from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kx
+              app.kubernetes.io/name: nginx
+        - podSelector:
+            matchLabels:
+              kx-nginx-client: "true"
+
+---
+# Source: nginx/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-nginx
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nginx
+    app.kubernetes.io/version: 1.31.8
+    helm.sh/chart: nginx-25.2.14
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: nginx
+
+---
+# Source: nginx/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-nginx
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nginx
+    app.kubernetes.io/version: 1.31.8
+    helm.sh/chart: nginx-25.2.14
+automountServiceAccountToken: false
+---
+# Source: nginx/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-nginx-tls
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nginx
+    app.kubernetes.io/version: 1.31.8
+    helm.sh/chart: nginx-25.2.14
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURaRENDQWt5Z0F3SUJBZ0lRTXJqSncvenowVy83aUpwaDJZajlRREFOQmdrcWhraUc5dzBCQVFzRkFEQVQKTVJFd0R3WURWUVFERXdodVoybHVlQzFqWVRBZUZ3MHlOakV4TVRZeE1URXpNVGRhRncweU56RXhNVFl4TVRFegpNVGRhTUJNeEVUQVBCZ05WQkFNVENHdDRMVzVuYVc1NE1JSUJJakFOQmdrcWhraUc5dzBCQVFFRkFBT0NBUThBCk1JSUJDZ0tDQVFFQXhzdk5FaEFyT0E3Mko4ODRHTFZCSS9XNnB2NitXdTBWanBMRFFaazVLTU85WnErUmowY3UKVFpqNko4eVNML0RWSUZUcTRaYUVGUFBYZWQxUG5BdjRqM0RodmhEd3VxQlAvT3dQWS8wOE9jNUp3NkF4UUdWMgpvNnVJVGlxd2VuMEpnWFNnajJwd1E2OGZZclp0aXo3T2JoQ1FwWVNvc3R0YTZzdUtlT0g0bnRSdmxwZWlnaXpmCklIT1JiNWc4d2xJVXJYa2Z6dVJ1djlLQkVsMW1Gd0VxMUhXQ3lESjJRRm5JRkJCOGd5T0xkeFJ0VkV3MTUxVU4KeVdWVnFCblRabitvK0QwL1VoYndMaFNVdnFkZU83UTI2ZS9YME5MeGZXOHo4RE45SDdDaEFWY3pzUjBUdDlZTwpVNFJXeHhmRXp2RFF4OTg0eXdNYWJwRkl4bmZxSzFmL21RSURBUUFCbzRHek1JR3dNQTRHQTFVZER3RUIvd1FFCkF3SUZvREFkQmdOVkhTVUVGakFVQmdnckJnRUZCUWNEQVFZSUt3WUJCUVVIQXdJd0RBWURWUjBUQVFIL0JBSXcKQURBZkJnTlZIU01FR0RBV2dCUzhnS04vbVIveXJDa2hlNHZDTU55ZUdnYURhekJRQmdOVkhSRUVTVEJIZ2docgplQzF1WjJsdWVJSUxhM2d0Ym1kcGJuZ3VhM2lDRDJ0NExXNW5hVzU0TG10NExuTjJZNElkYTNndGJtZHBibmd1CmEzZ3VjM1pqTG1Oc2RYTjBaWEl1Ykc5allXd3dEUVlKS29aSWh2Y05BUUVMQlFBRGdnRUJBSGMvS2paQ2NEb2sKVnFqc3ZORW8vdXVsTUlGdVpZTjViRVFMVmdXTlo5OHd3VWd1Z2xqeUdxTEo3UGFCMWZublNSUHU3cXdwdVdwYwovV0g5cGRrN2t3SnlLbS9sSFpGcnI3UmtKK2ZZaWdHd2ZweFdUYStwNldsbmg1S0Q5WkdNVEFjQXRZL1hXcEkyCkdCS1E0RG1vTjk0RzFlT0pqelV0NGQ2dUhJb1A5NFJ4akYzWVhvLzRPcnQwcnh5dCtveE5DaDRaZXNsVDlEQ0wKNGRVZEo3U2x2YmlyclhVb1M3eU83WnhLNWZFWmwxQWhDUDR3R3o0bDlpeU5GbWFXOFppeHQ0K2RycjFtQ2k3eQpnVmY4M0QwRnplK2J2Q0lucmN1YWhXdEsrNFF5TW94ckg1RGttekc3aVFsWjE3Ti9WVGRtalVySlNqRkF2a080CjNtcEhaaEdwbGJBPQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBeHN2TkVoQXJPQTcySjg4NEdMVkJJL1c2cHY2K1d1MFZqcExEUVprNUtNTzlacStSCmowY3VUWmo2Sjh5U0wvRFZJRlRxNFphRUZQUFhlZDFQbkF2NGozRGh2aER3dXFCUC9Pd1BZLzA4T2M1Snc2QXgKUUdWMm82dUlUaXF3ZW4wSmdYU2dqMnB3UTY4ZllyWnRpejdPYmhDUXBZU29zdHRhNnN1S2VPSDRudFJ2bHBlaQpnaXpmSUhPUmI1Zzh3bElVclhrZnp1UnV2OUtCRWwxbUZ3RXExSFdDeURKMlFGbklGQkI4Z3lPTGR4UnRWRXcxCjUxVU55V1ZWcUJuVFpuK28rRDAvVWhid0xoU1V2cWRlTzdRMjZlL1gwTkx4Zlc4ejhETjlIN0NoQVZjenNSMFQKdDlZT1U0Uld4eGZFenZEUXg5ODR5d01hYnBGSXhuZnFLMWYvbVFJREFRQUJBb0lCQUVVeGpKaGI3bDhkdmdvUApNMHhPVW5VTXc4SDZheEZFOGpyazFIZVJ1SFo2NHdMSjIxVk9oa3hXRWNRbWpUK0lpUFl1K0c0NnNKQ0dheHFzCnNGZjFScmZPcDVRN1d6N3FLODB4OFExeGlEUHFuSHd0MXRhK09qUXZzVXJieXY5blpCYWVISUN1b0pLK2NxTXUKTWlURVlKK292bUFPTTVYRmlmaXRqZTRUWVRFT3pKYjdWRDFOSDd2dTNxZjhNZ1ZsT0lURkV1MSs5aGVwUmx5LwpEb2NrQ2RrU3dlVm5aNlRUTFhzMmNBb0RIRXkwYy9pOG5zRUVMNXhqY1ZZbW9vL0hGSkFFeDE0djk4cSsvMGtCCldnOHRhU21JellocWZhT2NrYWpVMVVpMGMyNlMzRTNGUnhiMjhJckplbk92VngrOHN2VXg0TS83Ylp3dDdzSFQKM3hNNzgvMENnWUVBOUlGZERTc3ZpSjVpOXZ0a2J0ME1LbVcxOXFYZGtMbDRMNGJZNmthVGh2YTJqY3lBOEp2NApzc1NYNm5rQUxTb1JUZGhhcmJpMWRtWERjNTVkS0huaHg1MDlFYlhET1hMMHo2KzRtTFl5a1J5SjNBZFVDYWFmCmE2NDdjdytDSmUvRW10MDJoSXV1ZjQwdGlQYmZqM3F4WVJBWkhnTFo0YnVGZDZUZUpCWnVFcGNDZ1lFQTBDUlQKQUZvYS9OOUFRbVF3ZGJsSjd3K3Y4M1FWenl1VjRIemJKRlRUcWxjbFZKTnhYSkNLSWQwOGlhUFhpMnNBZlVJdgpYOS9hTFlUNWFWcXA4NVlhOC9ZbWE2NzhqRE5HdGtjdlNqWldKL084UUZnRjc1MkJwYWRjTFlKeFFRWll3YjBMCmRmOVIxc2hLcGFzSHJ3YlYvZU05dEZJUzAxejhHRDJkMlVLUk5VOENnWUF0czhpSzM1bWc5Y29WMUdPdmZVMzYKMXN3dWNFNTc4TThRUXlwa2tCQ2ZWNXBENHdmdThaaUpBY3BMbjVaeTJyd2xTdDJZUDBCY0F5V0hoUUJ3d21kNwpnbDZaNHRtODhVbmxVRGszQWtkdGJHSXdhSVpDejR4WStsWk9hWVd3UmFNQU4zMHJSVmkycXRMcUdRc3NySWhmClZqejdxUmpFNHVKTnZObHc4V2hkdlFLQmdFNDBWN3RhSDZuRGVERjUwM3RvRXc5dnBYeWpzVTRWNGtwbW56QVgKYnpBaGJqVkk4TjhHcjkvcGNFV0crZ1c0UG9iUngxc09rTHRwcXd5YXRDQ0IxYjYwVGR0SDlEdjVTQ2hVdHIvNwppb09ZWUxNTVg2NllUNDRlUTlRVm50Zi91bm1RdmkybnNPZ3llVm1sMlUwNkZFMUFoSDZzRjhheXVVV2lZUnl3CmxqNmhBb0dCQUs3bFNSLzFia2xCUDJYb2RiTlRjOE5mVnhHbVhKelVqY21WNFcwZVVoeWNrZEFJRjkwaDYrVDEKaDF1RHdCc0taeG9JVFh5c05uTkUrczNKYWxYeFZLZmc0Ykd5bUtBVzQ0MFdGNkNtTVFQUlp1Vk13cnRRTm1xUQpiV0ZoV2tRenpsZDlWYnpWWDJINUM3OGdPY21SZ2QwK0QzYzAxczdoQjhLNVZwNGR2cjV4Ci0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURFakNDQWZxZ0F3SUJBZ0lSQUl0eHpSOTMzM3VHR280UmdadGsvNDB3RFFZSktvWklodmNOQVFFTEJRQXcKRXpFUk1BOEdBMVVFQXhNSWJtZHBibmd0WTJFd0hoY05Nall4TVRFMk1URXhNekUzV2hjTk1qY3hNVEUyTVRFeApNekUzV2pBVE1SRXdEd1lEVlFRREV3aHVaMmx1ZUMxallUQ0NBU0l3RFFZSktvWklodmNOQVFFQkJRQURnZ0VQCkFEQ0NBUW9DZ2dFQkFPd28rMjJnNzNDcEZ2Qy8xb09Wa01iQng0UUxxTm5yUXlSQVNWajJoQzFyR0s3YS9WcUoKSWhDRnFGWjRQZ0dHN2RQdXM1ZVJSMkxmVzlYS1VRNjd3bnJERFV4Qk95WTYzczFhS0F3ZVdOcWJTaWNVWEJhTQpPSjljWFpOUldyOEZmQVY5SEJ2VUFrYmp0VWdYeTN0QjhnVEt3eGEvZUgycDlJdWEvdkNKb3YvdWlQMWNqLzdYCkJ3eEdXazZSZ1FybERteTNjWUNlUmtJbWloSEZ2S2ozc3dQcEZUcEVvUzBZeGhsTDdKcloxRjhpdXQ0N0FLTlIKRXZPUGlRajJ4RndKbkEwbHJYRUorU1p0Y0hvdnVsdnlBMjl2M2NFbklOUEFsMU0rZVZaS3lUZVpTY3RSZFZ2ZgpTbFl0UFFlWVQvUVYxYXJPaVR5M2R1T1pSR1NBVXRpK0dka0NBd0VBQWFOaE1GOHdEZ1lEVlIwUEFRSC9CQVFECkFnS2tNQjBHQTFVZEpRUVdNQlFHQ0NzR0FRVUZCd01CQmdnckJnRUZCUWNEQWpBUEJnTlZIUk1CQWY4RUJUQUQKQVFIL01CMEdBMVVkRGdRV0JCUzhnS04vbVIveXJDa2hlNHZDTU55ZUdnYURhekFOQmdrcWhraUc5dzBCQVFzRgpBQU9DQVFFQWdtTFAzM3ZNWVRTVEtoK0N2ZVEwcS92THlOQk5NQmJETjQ0cng1cUF4alNEb3FWOXpzcWkwcTB3CjBBbDhXSUR3Q09LN3FKZ1ZLeFR5YmVacVFDaDYzbG9QK2g0b3UxR0dENUplMkZCTEpEYjltUit4VnlGQVFGU2wKYlJKSktRd3NjcDBTS2ZFL3l5WHhaWkpBTHRicmVEYjVMSExWMFdvY3NQc0NEeHBjTkhrZCs4aWRSc2NXazhJVAo5WnhzdTNlWDlEWnArOTV1RlBzc2ZDMlFZcmFNdFFkc0xCcTk2WGRJQUM2bjZ1SGVaaUhwS3BnWTZCVVBKc2J5Ci92cVArM2JkaFlsSldzbFI0UEVYUFN5QTdZcFdrK3R3MXBZOXlmb3F3bnZTbU1EOFYvSnZMVDhXSks0VENla3AKM29YeEVWUTZ5Vyt3TTdIQUlTN1pSdHFaK3JKZm9RPT0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+
+---
+# Source: nginx/templates/metrics-svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-nginx-metrics
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nginx
+    app.kubernetes.io/version: 1.31.8
+    helm.sh/chart: nginx-25.2.14
+    app.kubernetes.io/component: metrics
+  annotations:
+    prometheus.io/port: '9113'
+    prometheus.io/scrape: "true"
+spec:
+  type: ClusterIP
+  ports:
+    - name: metrics
+      port: 9113
+      targetPort: metrics
+      protocol: TCP
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: nginx
+
+---
+# Source: nginx/templates/svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-nginx
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nginx
+    app.kubernetes.io/version: 1.31.8
+    helm.sh/chart: nginx-25.2.14
+  annotations:
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: "Cluster"
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+    - name: https
+      port: 443
+      targetPort: https
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: nginx
+
+---
+# Source: nginx/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-nginx
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nginx
+    app.kubernetes.io/version: 1.31.8
+    helm.sh/chart: nginx-25.2.14
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  strategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: nginx
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: nginx
+        app.kubernetes.io/version: 1.31.8
+        helm.sh/chart: nginx-25.2.14
+      annotations:
+    spec:
+      
+      shareProcessNamespace: false
+      serviceAccountName: kx-nginx
+      automountServiceAccountToken: false
+      enableServiceLinks: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: nginx
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      hostNetwork: false
+      hostIPC: false
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: preserve-logs-symlinks
+          image: registry-1.docker.io/bitnami/nginx:latest
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          env:
+            - name: OPENSSL_FIPS
+              value: "yes"
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              #!/bin/bash
+              . /opt/bitnami/scripts/libfs.sh
+              # We copy the logs folder because it has symlinks to stdout and stderr
+              if ! is_dir_empty /opt/bitnami/nginx/logs; then
+                cp -r /opt/bitnami/nginx/logs /emptydir/app-logs-dir
+              fi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /emptydir
+      containers:
+        - name: nginx
+          image: registry-1.docker.io/bitnami/nginx:latest
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: NGINX_HTTP_PORT_NUMBER
+              value: "8080"
+            - name: OPENSSL_FIPS
+              value: "yes"
+            - name: NGINX_HTTPS_PORT_NUMBER
+              value: "8443"
+          envFrom:
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: https
+              containerPort: 8443
+          livenessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: http
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 3
+            httpGet:
+              path: /
+              port: http
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/nginx/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/nginx/logs
+              subPath: app-logs-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/nginx/tmp
+              subPath: app-tmp-dir
+            - name: certificate
+              mountPath: /certs
+        - name: metrics
+          image: registry-1.docker.io/bitnami/nginx-exporter:latest
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - exporter
+          args:
+            - --nginx.scrape-uri
+            - "http://127.0.0.1:8080/status"
+            - --web.listen-address
+            - ":9113"
+          ports:
+            - name: metrics
+              containerPort: 9113
+          livenessProbe:
+            failureThreshold: 2
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: metrics
+          readinessProbe:
+            failureThreshold: 2
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 3
+            httpGet:
+              path: /metrics
+              port: metrics
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          env:
+            - name: OPENSSL_FIPS
+              value: "yes"
+            - name: GODEBUG
+              value: "fips140=only,tlsmlkem=0"
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: certificate
+          secret:
+            secretName: kx-nginx-tls
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key

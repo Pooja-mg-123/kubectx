@@ -1,0 +1,380 @@
+---
+# Source: nessie/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-nessie
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nessie
+    app.kubernetes.io/version: 0.104.10
+    helm.sh/chart: nessie-2.0.34
+    app.kubernetes.io/component: nessie
+    app.kubernetes.io/part-of: nessie
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: nessie
+      app.kubernetes.io/component: nessie
+      app.kubernetes.io/part-of: nessie
+
+---
+# Source: nessie/templates/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-nessie
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nessie
+    app.kubernetes.io/version: 0.104.10
+    helm.sh/chart: nessie-2.0.34
+    app.kubernetes.io/component: nessie
+    app.kubernetes.io/part-of: nessie
+automountServiceAccountToken: false
+
+---
+# Source: nessie/templates/externaldb-secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-nessie-externaldb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nessie
+    app.kubernetes.io/version: 0.104.10
+    helm.sh/chart: nessie-2.0.34
+    app.kubernetes.io/component: nessie
+    app.kubernetes.io/part-of: nessie
+type: Opaque
+data:
+  db-password: ""
+
+---
+# Source: nessie/templates/secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-nessie
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nessie
+    app.kubernetes.io/version: 0.104.10
+    helm.sh/chart: nessie-2.0.34
+    app.kubernetes.io/component: nessie
+    app.kubernetes.io/part-of: nessie
+data:
+  
+
+---
+# Source: nessie/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-nessie
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nessie
+    app.kubernetes.io/version: 0.104.10
+    helm.sh/chart: nessie-2.0.34
+    app.kubernetes.io/component: nessie
+    app.kubernetes.io/part-of: nessie
+data:
+  NESSIE_VERSION_STORE_PERSIST_JDBC_DATASOURCE: postgresql
+  NESSIE_VERSION_STORE_TYPE: JDBC
+  QUARKUS_DATASOURCE_POSTGRESQL_JDBC_URL: jdbc:postgresql://:5432/nessie
+  QUARKUS_DATASOURCE_POSTGRESQL_USERNAME: postgres
+  QUARKUS_HTTP_PORT: "19120"
+  QUARKUS_LOG_LEVEL: INFO
+  QUARKUS_MANAGEMENT_PORT: "9000"
+
+---
+# Source: nessie/templates/service-management.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-nessie-management
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nessie
+    app.kubernetes.io/version: 0.104.10
+    helm.sh/chart: nessie-2.0.34
+    app.kubernetes.io/component: nessie
+    app.kubernetes.io/part-of: nessie
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http-management
+      port: 9000
+      targetPort: http-management
+      protocol: TCP
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: nessie
+    app.kubernetes.io/component: nessie
+    app.kubernetes.io/part-of: nessie
+
+---
+# Source: nessie/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-nessie
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nessie
+    app.kubernetes.io/version: 0.104.10
+    helm.sh/chart: nessie-2.0.34
+    app.kubernetes.io/component: nessie
+    app.kubernetes.io/part-of: nessie
+spec:
+  type: LoadBalancer
+  sessionAffinity: None
+  externalTrafficPolicy: "Cluster"
+  ports:
+    - name: http-server
+      port: 19120
+      targetPort: http-server
+      protocol: TCP
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: nessie
+    app.kubernetes.io/component: nessie
+    app.kubernetes.io/part-of: nessie
+
+---
+# Source: nessie/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-nessie
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: nessie
+    app.kubernetes.io/version: 0.104.10
+    helm.sh/chart: nessie-2.0.34
+    app.kubernetes.io/component: nessie
+    app.kubernetes.io/part-of: nessie
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: nessie
+      app.kubernetes.io/component: nessie
+      app.kubernetes.io/part-of: nessie
+  template:
+    metadata:
+      annotations:
+        checksum/config: 27f724ca7c501ee36fbc6200651ba9a5921298c61e0e4cba7020e42aaac97030
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: nessie
+        app.kubernetes.io/version: 0.104.10
+        helm.sh/chart: nessie-2.0.34
+        app.kubernetes.io/component: nessie
+        app.kubernetes.io/part-of: nessie
+    spec:
+      serviceAccountName: kx-nessie
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: nessie
+                    app.kubernetes.io/component: nessie
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        # We need to wait for the postgresql database to be ready in order to start with Nessie.
+        - name: wait-for-db
+          image: docker.io/bitnami/postgresql:17.6.0-debian-12-r4
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+            - -ec
+            - |
+              #!/bin/bash
+        
+              set -o errexit
+              set -o nounset
+              set -o pipefail
+        
+              . /opt/bitnami/scripts/liblog.sh
+              . /opt/bitnami/scripts/libvalidations.sh
+              . /opt/bitnami/scripts/libpostgresql.sh
+              . /opt/bitnami/scripts/postgresql-env.sh
+              export DATABASE_PASSWORD="$(< $DATABASE_PASSWORD_FILE)"
+              info "Waiting for host $DATABASE_HOST:$DATABASE_PORT_NUMBER"
+              export PGCONNECT_TIMEOUT="5"
+              # Adaptation required by libpostgresql.sh
+              export POSTGRESQL_PORT_NUMBER="$DATABASE_PORT_NUMBER"
+              psql_is_ready() {
+                  if ! echo "SELECT 1" | postgresql_execute "$DATABASE_NAME" "$DATABASE_USER" "$DATABASE_PASSWORD" "-h" "$DATABASE_HOST"; then
+                     return 1
+                  fi
+                  return 0
+              }
+              if ! retry_while "debug_execute psql_is_ready"; then
+                  error "Database not ready"
+                  exit 1
+              fi
+              info "Database is ready"
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: DATABASE_HOST
+              value: ""
+            - name: DATABASE_PORT_NUMBER
+              value: "5432"
+            - name: DATABASE_PASSWORD_FILE
+              value: "/bitnami/nessie/secrets/database/QUARKUS_DATASOURCE_POSTGRESQL_PASSWORD"
+            - name: DATABASE_USER
+              value: "postgres"
+            - name: DATABASE_NAME
+              value: "nessie"
+          volumeMounts:
+            - name: database-password
+              mountPath: /bitnami/nessie/secrets/database
+      containers:
+        - name: nessie
+          image: docker.io/bitnami/nessie:0.104.10-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              # We need to load all the secret env vars to the system
+              for file in $(find /bitnami/nessie/secrets -type f); do
+                  env_var_name="$(basename $file)"
+                  echo "Exporting $env_var_name"
+                  export $env_var_name="$(< $file)"
+              done
+              exec java  -jar /opt/bitnami/nessie/quarkus-run.jar
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+          envFrom:
+            - configMapRef:
+                name: kx-nessie
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 1536Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 1024Mi
+          ports:
+            - name: http-server
+              containerPort: 19120
+            - name: http-management
+              containerPort: 9000
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /q/health/live
+              port: http-management
+              scheme: HTTP
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /q/health/ready
+              port: http-management
+              scheme: HTTP
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: database-password
+              mountPath: /bitnami/nessie/secrets/database
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: database-password
+          secret:
+            secretName: kx-nessie-externaldb
+            items:
+              - key: db-password
+                path: QUARKUS_DATASOURCE_POSTGRESQL_PASSWORD

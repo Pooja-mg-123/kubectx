@@ -1,0 +1,907 @@
+---
+# Source: cloudnative-pg/templates/operator/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-cloudnative-pg-operator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/component: operator
+    app.kubernetes.io/part-of: cloudnative-pg
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cloudnative-pg
+      app.kubernetes.io/part-of: cloudnative-pg
+      app.kubernetes.io/component: operator
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9443
+
+---
+# Source: cloudnative-pg/templates/plugin-barman-cloud/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-cloudnative-pg-plugin-barman-cloud
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: plugin-barman-cloud
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/component: plugin-barman-cloud
+    app.kubernetes.io/part-of: cloudnative-pg
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: plugin-barman-cloud
+      app.kubernetes.io/part-of: cloudnative-pg
+      app.kubernetes.io/component: plugin-barman-cloud
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9443
+      from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kx
+              app.kubernetes.io/name: cloudnative-pg
+              app.kubernetes.io/part-of: cloudnative-pg
+        - podSelector:
+            matchLabels:
+              kx-cloudnative-pg-plugin-barman-cloud-client: "true"
+
+---
+# Source: cloudnative-pg/templates/operator/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-cloudnative-pg-operator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: operator
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cloudnative-pg
+      app.kubernetes.io/part-of: cloudnative-pg
+      app.kubernetes.io/component: operator
+
+---
+# Source: cloudnative-pg/templates/plugin-barman-cloud/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-cloudnative-pg-plugin-barman-cloud
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: plugin-barman-cloud
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: plugin-barman-cloud
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: plugin-barman-cloud
+      app.kubernetes.io/part-of: cloudnative-pg
+      app.kubernetes.io/component: plugin-barman-cloud
+
+---
+# Source: cloudnative-pg/templates/operator/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-cloudnative-pg-operator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+automountServiceAccountToken: false
+
+---
+# Source: cloudnative-pg/templates/plugin-barman-cloud/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-cloudnative-pg-plugin-barman-cloud
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: plugin-barman-cloud
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+automountServiceAccountToken: false
+
+---
+# Source: cloudnative-pg/templates/plugin-barman-cloud/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-cloudnative-pg-plugin-barman-cloud-server-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: plugin-barman-cloud
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: plugin-barman-cloud
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURjekNDQWx1Z0F3SUJBZ0lRVER6eU95SFpnSUpnaDZZbzk0aXkrakFOQmdrcWhraUc5dzBCQVFzRkFEQXcKTVM0d0xBWURWUVFERXlWcmVDMWpiRzkxWkc1aGRHbDJaUzF3Wnkxd2JIVm5hVzR0WW1GeWJXRnVMV05zYjNWawpNQjRYRFRJMk1URXhOakV3TXpReU0xb1hEVEkzTVRFeE5qRXdNelF5TTFvd01ERXVNQ3dHQTFVRUF4TWxhM2d0ClkyeHZkV1J1WVhScGRtVXRjR2N0Y0d4MVoybHVMV0poY20xaGJpMWpiRzkxWkRDQ0FTSXdEUVlKS29aSWh2Y04KQVFFQkJRQURnZ0VQQURDQ0FRb0NnZ0VCQUwrbUwwUENLcmxBUTQ3aTlKaFVPaFFOd1BxMWlSTXpPdUxoNVVTbApabVBxYVFyLzRCRi9kSGd2ZDVDdEtvalZFekRndjBybGw5aTNJYURYOHprd1B4VVBsdWwwQi9CbnYxRFRPaC9SCm9FcmNhNlptWEd4bS9zR1A4dkJPZUpoMmhUdUs2R2hsekEwZU9kaWx1TGlKMkNaMUpzM3FIdkI5WUIzT1VIRnAKQnA0SUhERDRydTJUSkFLbWx3TkJwcHU2WFlGQStoSWJvT1JKMy84MUZWMXNodWlyM1drcTc5S0h5SGZwSW1rago4YTJPbmN3UHRCQ3BlZlJBeGY5cEhDazM0RmxuN1FkcWw1V256UnF2SWxvNjdDQmxPV1pNOHBnV3lNUVR1ekpMCm9wb2pLdUxtQWFsM1M0OEJidDBQc0txMC9lL2VwMlNva1dPOXhvMCtlb3hRaWxFQ0F3RUFBYU9CaURDQmhUQU8KQmdOVkhROEJBZjhFQkFNQ0JhQXdIUVlEVlIwbEJCWXdGQVlJS3dZQkJRVUhBd0VHQ0NzR0FRVUZCd01DTUF3RwpBMVVkRXdFQi93UUNNQUF3UmdZRFZSMFJCRDh3UFlJbGEzZ3RZMnh2ZFdSdVlYUnBkbVV0Y0djdGNHeDFaMmx1CkxXSmhjbTFoYmkxamJHOTFaSUlKYkc5allXeG9iM04wZ2dreE1qY3VNQzR3TGpFd0RRWUpLb1pJaHZjTkFRRUwKQlFBRGdnRUJBTTF4czhXNkFabnlHUU5WVm1HUnNzSjM3YVFSSysweloyKytPWHhpV1JIMmxoUGdVTThsaXc0cApNQ1hRMU5mV0N6bVhqL2JtVjYybjRyRzllNXJDODUvcDlVTzh5SnNqaVQySTErbUsyckltTUhNbzAwQk1nbFY5ClpHNVNFbjIydmFZeHliZWdUb1FtRVllNWdVQndEbWtaM1hZSjNNb2dvbWp6eVRzcVRvVnp4Y01ZRjBCM2JDNWIKdTVFWnhJRHRETVVBMjhIWngvSFZ6bDIvaTR6YUVoaGx5UUhoZUN3Q3l6N1ZROWo4S3ZFS1dDZVdpZkp6Wk5LSgpkS0F1VGhaZ3ErS0xudHVpbHdRWDlWQ1A0NWJOUHlGWi9YR1dnY28wNndGWWpmTFdtSkRnWi9NVElXQ0xRUzdxClBGV3VML0VYZGxVM252U3JOSkQzUHNZSDZ2WVNuQXc9Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFcEFJQkFBS0NBUUVBdjZZdlE4SXF1VUJEanVMMG1GUTZGQTNBK3JXSkV6TTY0dUhsUktWbVkrcHBDdi9nCkVYOTBlQzkza0swcWlOVVRNT0MvU3VXWDJMY2hvTmZ6T1RBL0ZRK1c2WFFIOEdlL1VOTTZIOUdnU3R4cnBtWmMKYkdiK3dZL3k4RTU0bUhhRk80cm9hR1hNRFI0NTJLVzR1SW5ZSm5VbXplb2U4SDFnSGM1UWNXa0duZ2djTVBpdQo3Wk1rQXFhWEEwR21tN3BkZ1VENkVodWc1RW5mL3pVVlhXeUc2S3ZkYVNydjBvZklkK2tpYVNQeHJZNmR6QSswCkVLbDU5RURGLzJrY0tUZmdXV2Z0QjJxWGxhZk5HcThpV2pyc0lHVTVaa3p5bUJiSXhCTzdNa3VpbWlNcTR1WUIKcVhkTGp3RnUzUSt3cXJUOTc5Nm5aS2lSWTczR2pUNTZqRkNLVVFJREFRQUJBb0lCQUYrMHhmVzRpVTFwNGxNQQowOVVlZXNKNCs5NDN1ZlIwcVB1VWc4SDhOMTIrT2liY0VUR3J6S1lZVGtWWnROd1FURDBrZjJNUHRQenN0MFp6CmtXc0Z4UHJuaGgyZmJEZUtGK2h0RTZIQU5hUXMzeldCK0xYSjJYOGdPOW4xMWhPTlhJdVhtdWhIcmRiL09UUVAKem1lWnJ1L0ZvVk5EajUvWmZKNWw0WlpCTktURjJhWXdhT1VkU1R4VDYwOEltWkFCd29XK2VvTXR0Wmgzam1SQgpjQmR5Q2NENEpUZW5lUXIxV1BkRnFLRVBQMXF3M0FBRXRJSXpsREJOSEF2VE04L1g5b3c3d0tDVEhMakJJdW4wCjI2S08rc2ZDZGR6QkxMSXk2RUJDZFlRRWw0VzE5VWp3YlJ5eXRJNFVPa2MvNC9QWm43YXZaUVhNcWdER3A4ZGIKdFhaSjZHRUNnWUVBeDh6TzJJK1BpRlg5Wjl0RGpJNUhUWkRrRjZLMlpFcXRSa04rQTM1dytyK25aUzBFb3VySQpySzg4SDI1V2piZ3dxekYrTkN4OG1jM2x6WXBJYlRLTTF0aFNiMmxYbUg0MVRlZHRzWlRlQTkwbnF3RWVHSU5TCjZML3M3akw4S0MzLzRaRXlhejBnRVZTcG0xNDZRVENCamNLZDJCNUtTQkhsWHBEOGw3Z3BrQWNDZ1lFQTlZNXkKN3dxdE0va0d2UjV6VFh4UEQ2RkNLWkpQdEZLc0lONVNPYW1tbnpqMXB6czhvbjJoS3BRUFVlWUhKUzNmTFp0QQpUWGFhZFoxTmk1RTY5K2RldE40K0FJNVdtYUFCZEltODdDMFlHQlMwaUZUYnJTLzlMUVhoNit3RlBDUVJ6ZDFUCnpHTDBxT3RkbEpRM3g4NVNrc2R5eDNtSzU2aHlKdXZsekdrbXpPY0NnWUVBazJvM1MyMVF0NFRLZlRBMy9LS1YKVlZPTUZ5eEVhbWIyeFpyU2hQMXJtbmFCcVpLM2t3U3JuMDJEaktVNlUwSU5GcUpqdlZiOWIvV01ra1J1LzdLRwpXNVlyN0d2SzU0Wm5DZDJ3LzQ4WTU3enFvYThuWjJxdFozRUQvUk85SEdBa0pXZWR6YVhCM1VlY0JEaFh2dlZ0CkFRMFFyUDVjVENSNEdYZmNCbzBvalUwQ2dZRUE0QjBBM1JiYmVjSGcycDUrRWN4UXhDMGptNW1EMFVwYSt5eXQKMHg3NWlmeU1oL0xTcG1NT3d6T2F2OTYzeXNFUkhpakNDWEVrREJCamcrd3E2N05waHA0SDdLMzhiLzNQRmpQWQpENTRnaldub1V6MVB1Y05BeU9URGkzVkFXZUY1dG5BNFdTUS90Q1FNcHR5WUJHNVVnczR4L2NqNmMvQVRMMTdCCnYweUJNeVVDZ1lBNllSMTMzVUNvc2c5Y3hTSElhY0xzVk5MS3hLalVrbk5hR29kNElpSE9lNndmQ25zYSt6YTIKajI2aGw3cHVZdHdpcWlzamVvV0hKd3UyOGkvZHJPeUl6ay9Pc0NlOVY0L2xuajF1VE5qKzhrazJBK1ZuckV1VwpHdWYxc2tHVFN3ak1WUEh6cmlDajk5K1NKNXpwTlVEdDJ2eTZQRGpxTk93aDB1NXExZFl1THc9PQotLS0tLUVORCBSU0EgUFJJVkFURSBLRVktLS0tLQo=
+
+---
+# Source: cloudnative-pg/templates/plugin-barman-cloud/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-cloudnative-pg-plugin-barman-cloud-client-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: plugin-barman-cloud
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: plugin-barman-cloud
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURjekNDQWx1Z0F3SUJBZ0lRWXltcEtMSVdIS3hPdEovSk1oZk9lekFOQmdrcWhraUc5dzBCQVFzRkFEQXcKTVM0d0xBWURWUVFERXlWcmVDMWpiRzkxWkc1aGRHbDJaUzF3Wnkxd2JIVm5hVzR0WW1GeWJXRnVMV05zYjNWawpNQjRYRFRJMk1URXhOakV3TXpReU0xb1hEVEkzTVRFeE5qRXdNelF5TTFvd01ERXVNQ3dHQTFVRUF4TWxhM2d0ClkyeHZkV1J1WVhScGRtVXRjR2N0Y0d4MVoybHVMV0poY20xaGJpMWpiRzkxWkRDQ0FTSXdEUVlKS29aSWh2Y04KQVFFQkJRQURnZ0VQQURDQ0FRb0NnZ0VCQUw4ak5QbEp2NS96S3ZGSmIza00wc241eVN3TGZ5Q0M3aksrUm9iNAp6SUlncmF1MDUreUVNc0pTSGZTdW1FTlJEanJsMTNaNnJsUUFEVWhVQ3NXcTVaMG1zMDFxWjgyVm5KMGVKenlNCldDb0Rxck9OVWtacUtLUU93TzhybVJnQlFHZWxtb0hIWXRhYkQ2ZklsNWV0QmxUVDlDd09PdVlpd1NJQU1IaDMKZWlXUzJsSkJrNDZaSjdiMWZwMFI5V2o3VEdWVzYrMTdOeVQ0S0pBd3ZYVVNrdGovbW43dlNINkg0THJ0Z08raApDSFV6TEVmNjZkaUdFU0FPek5FNTRobVoxZ25RbzBsWEhyMGVBN0FCVFh0N3N2SkVWbWEvejJBWVAwc25Tam15CjJTeGF6bEFrRU9mRnhkaldzVFkrS1h0R0hnRGVndmNqMkNEdU9MT2taY3NiTFlrQ0F3RUFBYU9CaURDQmhUQU8KQmdOVkhROEJBZjhFQkFNQ0JhQXdIUVlEVlIwbEJCWXdGQVlJS3dZQkJRVUhBd0VHQ0NzR0FRVUZCd01DTUF3RwpBMVVkRXdFQi93UUNNQUF3UmdZRFZSMFJCRDh3UFlJbGEzZ3RZMnh2ZFdSdVlYUnBkbVV0Y0djdGNHeDFaMmx1CkxXSmhjbTFoYmkxamJHOTFaSUlKYkc5allXeG9iM04wZ2dreE1qY3VNQzR3TGpFd0RRWUpLb1pJaHZjTkFRRUwKQlFBRGdnRUJBTVBtQkFVQmFyNVVpL3dpNEF1RDdPb0tpZEJJWmNQdTFYNU5LQlVQdmVQZm1WczkwTDFwQ1N6YQo3Z0NJeXJQRWhlQ1NPNTZHQVNjNis1dkRkVzh5eEh6ZUVvd0Jtbnc4cjhYZE1zZVJwQThxYTM3YWdwUzV3MUJBCnVhT3A0QklGb3E4d25seTlRYzdsV1hSUWNpZjVvQzJYN1NjSEUrcjNwSVlGUDNNUzEvNnNQRzRSQ3Z4V3I2UjkKVVpMZXRqZTJxQXRsdHViazZCNEV4WTlvOGhsT0hWaGtPeEwwRno1SkxJNWRFN2FCUVBNSG85TWJyZ3ZEQmFJQwpFT3FiUnNsY1c3RlNpTVFHcS9qV20rSUlzVU1aN0MzM216dEcxeTU1Y2xkYnphUEU2OUZlOWNlOUpBdWxCcHc1CmI1c3Q0elVvK2pSaHcxNDB6Y1ZrNndCMk1MTENxenc9Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBdnlNMCtVbS9uL01xOFVsdmVRelN5Zm5KTEF0L0lJTHVNcjVHaHZqTWdpQ3RxN1RuCjdJUXl3bElkOUs2WVExRU9PdVhYZG5xdVZBQU5TRlFLeGFybG5TYXpUV3BuelpXY25SNG5QSXhZS2dPcXM0MVMKUm1vb3BBN0E3eXVaR0FGQVo2V2FnY2RpMXBzUHA4aVhsNjBHVk5QMExBNDY1aUxCSWdBd2VIZDZKWkxhVWtHVApqcGtudHZWK25SSDFhUHRNWlZicjdYczNKUGdva0RDOWRSS1MyUCthZnU5SWZvZmd1dTJBNzZFSWRUTXNSL3JwCjJJWVJJQTdNMFRuaUdabldDZENqU1ZjZXZSNERzQUZOZTN1eThrUldaci9QWUJnL1N5ZEtPYkxaTEZyT1VDUVEKNThYRjJOYXhOajRwZTBZZUFONkM5eVBZSU80NHM2Umx5eHN0aVFJREFRQUJBb0lCQUFaeXhwKythRE9hUFpHawpXNWxtNEZtbURxNW91T0k4NkpKWHJ3TndzMTJVZ3FkdlUvKzd1Z2FxUkk1enNYbGI2N0g2L1JqbkxLaHkwLy9qCnJmVmJQYUhlbzEveVBneEdodUVhR2xMRm5WZlZoZFhHNThhdVlDNmd2TXVVMmZaZ1hHN2l2R0t5ZWxncEpROFIKQ21RNGx5VVhmWDViQUl1eEVuajJMcXh4dzNJdkFqR1NGV3IzSzBoWWdyTElyYU8yZ1pLc1JiK0tOemlldFZIYwoxaVBhbVUzejFleE5xM3JleDVwSzNQQXRnbEVRY3JYdnhWY29HNVErYUlHTFBYcThSc3pPbmNwcjVYTk16bzRYCllXSGF0akFoaGJoUG15TXI2SVdybXprbVh0TTVsZExpVFpOMk1BM0xhSkpPbE5peGFxZE50S2dPYkt3eEVKSFAKYUR0SURMMENnWUVBNmdFUENBdGw4Y3JlUFlCV2xsVktRSHhiOEZxdTlXem9oUUZEbmNkM1FNSTgvNDRjUmhOZgpwV1B2bk1PMHRuZGV5U2ZRM2hqUFdYS2FSRWMxbXlRV09DaWJVUHphZkVMTXI0NlE1eFQ1YncyOFVVTTVkNW0zCnA3d3lNQnIyZitEOXY1NUtYM0xGMDFuMklXK3ZWd0pRV2Rsa2VqczE4OXAvWjNGU2d1TW1iMWNDZ1lFQTBScWgKZDlMS3ZuMFR4cFB5VWZLdEU2V2NrY1NXNkZvcStKZ09IMEE0YkJPZUpjQWdRMCt2cFNpZnUwdDdCb3lla3NqTwppeng2VHZlc3Q4anF6VVdxVjdSWjlMMkhhdURmaDI5ZW9VN0RHWWlodmRXdUFVODZ4QkdNTnFHZW1GUC85ZnB1CnhVaVEyWnFjcTEyR0FUZStKa0dhT2hZQUdlMktadDROa1l1a25oOENnWUJGTDlUeTZ2UFVYc2dBNVI0MHlyanUKZ2habzVWY1BoNGprTW5COGlRcFFZbDNJcllyY2lVUGhVYi81Mkw5b3A3aWx2eGo1WWRxRXR1YTN3MW90S2FsTQpKMjFzcjZZbDBWWlZuZEJvRW9LQmZFMHV0YktiRXg4REFCalNzbFlwanl0WGFZVFIzY3h4NWdwbzdtMm9TeTNZCnN2Y0xVTkJ0N2k5M05VRlJJN29zZHdLQmdFbU5zWkNob0ZtalM2cUZiaTZ2UzN4bXZBMTJkcExpN015blNBaHMKSWF5NnRkMlhtSUcwN1JjT2xDbGc0clNxRURtWDB6ZWRIWFRib0hEQmh2NlA2OXlQL3ppYzFwNmMzV1FabzlMZwpEcmJUbmZsVnliQ0NPeXl1ODRCZ0Y1YURyYnpMeTkwdnFtd3crNzAzMTZSa0JFb1d0M2FKT0ozbU5kSDdlQkJqCmE1T0hBb0dCQUpxT0ZvTkc1SERWUXQwRHd3M25sZmZyUkkxTWpyWFNNNEROV1dGMHpOL3lpUVBiM2dWSnFkMDkKMlBlQXg1YWwybEljS2dTejQ4UmpGbzlDWEI4UTNHOTRsa1lGUG5CYVh1NVJ1SjFQeTR1QmN6cHphSENXcVBzKwpvOFpkeG5PeEliUWJTU3BaVS9FQmdLYko1eTNwamVLL21QMCswNW41Mjc4R0FaRC9ZTDNLCi0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+---
+# Source: cloudnative-pg/templates/operator/clusterroles.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-cloudnative-pg-kx-operator
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: operator
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - admissionregistration.k8s.io
+    resources:
+      - mutatingwebhookconfigurations
+      - validatingwebhookconfigurations
+    verbs:
+      - get
+      - patch
+  - apiGroups:
+      - postgresql.cnpg.io
+    resources:
+      - clusterimagecatalogs
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+      - secrets
+      - services
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps/status
+      - secrets/status
+    verbs:
+      - get
+      - patch
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - events
+    verbs:
+      - create
+      - patch
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims
+      - pods
+      - pods/exec
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - pods/status
+    verbs:
+      - get
+  - apiGroups:
+      - ""
+    resources:
+      - serviceaccounts
+    verbs:
+      - create
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - apps
+    resources:
+      - deployments
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - batch
+    resources:
+      - jobs
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - watch
+  - apiGroups:
+      - coordination.k8s.io
+    resources:
+      - leases
+    verbs:
+      - create
+      - get
+      - update
+  - apiGroups:
+      - monitoring.coreos.com
+    resources:
+      - podmonitors
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - watch
+  - apiGroups:
+      - policy
+    resources:
+      - poddisruptionbudgets
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - postgresql.cnpg.io
+    resources:
+      - backups
+      - clusters
+      - databases
+      - poolers
+      - publications
+      - scheduledbackups
+      - subscriptions
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - postgresql.cnpg.io
+    resources:
+      - backups/status
+      - databases/status
+      - publications/status
+      - scheduledbackups/status
+      - subscriptions/status
+    verbs:
+      - get
+      - patch
+      - update
+  - apiGroups:
+      - postgresql.cnpg.io
+    resources:
+      - imagecatalogs
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - postgresql.cnpg.io
+    resources:
+      - clusters/finalizers
+      - poolers/finalizers
+    verbs:
+      - update
+  - apiGroups:
+      - postgresql.cnpg.io
+    resources:
+      - clusters/status
+      - poolers/status
+    verbs:
+      - get
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - rolebindings
+      - roles
+    verbs:
+      - create
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - snapshot.storage.k8s.io
+    resources:
+      - volumesnapshots
+    verbs:
+      - create
+      - get
+      - list
+      - patch
+      - watch
+
+---
+# Source: cloudnative-pg/templates/operator/clusterrolebinding.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-cloudnative-pg-kx-operator
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: operator
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kx-cloudnative-pg-kx-operator
+subjects:
+  - kind: ServiceAccount
+    name: kx-cloudnative-pg-operator
+    namespace: "kx"
+
+---
+# Source: cloudnative-pg/templates/plugin-barman-cloud/role.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kx-cloudnative-pg-plugin-barman-cloud-leader-election
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: plugin-barman-cloud
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: plugin-barman-cloud
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - coordination.k8s.io
+    resources:
+      - leases
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - ""
+    resources:
+      - events
+    verbs:
+      - create
+      - patch
+
+---
+# Source: cloudnative-pg/templates/plugin-barman-cloud/rolebinding.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kx-cloudnative-pg-plugin-barman-cloud-leader-election
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: plugin-barman-cloud
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: plugin-barman-cloud
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kx-cloudnative-pg-plugin-barman-cloud-leader-election
+subjects:
+  - kind: ServiceAccount
+    name: kx-cloudnative-pg-plugin-barman-cloud
+    namespace: "kx"
+---
+# Source: cloudnative-pg/templates/operator/webhook-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  # Service name hardcoded in cloudnative-pg code
+  # https://github.com/cloudnative-pg/cloudnative-pg/blob/main/internal/cmd/manager/controller/controller.go#L51
+  name: cnpg-webhook-service
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: operator
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http-webhook
+      port: 443
+      protocol: TCP
+      nodePort: null
+      targetPort: http-webhook
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: operator
+
+---
+# Source: cloudnative-pg/templates/plugin-barman-cloud/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-cloudnative-pg-plugin-barman-cloud
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: plugin-barman-cloud
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: plugin-barman-cloud
+    cnpg.io/pluginName: barman-cloud.cloudnative-pg.io
+  annotations:
+    cnpg.io/pluginClientSecret: kx-cloudnative-pg-plugin-barman-cloud-client-crt
+    cnpg.io/pluginServerSecret: kx-cloudnative-pg-plugin-barman-cloud-server-crt
+    cnpg.io/pluginPort: "9090"
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: grpc
+      port: 9090
+      protocol: TCP
+      nodePort: null
+      targetPort: grpc
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: plugin-barman-cloud
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: plugin-barman-cloud
+
+---
+# Source: cloudnative-pg/templates/operator/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-cloudnative-pg-operator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: operator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cloudnative-pg
+      app.kubernetes.io/part-of: cloudnative-pg
+      app.kubernetes.io/component: operator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: cloudnative-pg
+        app.kubernetes.io/version: 1.26.1
+        helm.sh/chart: cloudnative-pg-1.0.11
+        app.kubernetes.io/part-of: cloudnative-pg
+        app.kubernetes.io/component: operator
+    spec:
+      serviceAccountName: kx-cloudnative-pg-operator
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: cloudnative-pg
+                    app.kubernetes.io/component: operator
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      containers:
+        - name: cloudnative-pg
+          image: docker.io/bitnami/cloudnative-pg:1.26.1-debian-12-r1
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - controller
+            - --leader-elect
+            - --max-concurrent-reconciles=10
+            - --webhook-port=9443
+            - --metrics-bind-address=:8080
+          env:
+            - name: OPERATOR_IMAGE_NAME
+              value: "docker.io/bitnami/cloudnative-pg:1.26.1-debian-12-r1"
+            - name: POSTGRES_IMAGE_NAME
+              value: docker.io/bitnami/postgresql:17.5.0-debian-12-r20
+            - name: OPERATOR_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          envFrom:
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            - name: http-metrics
+              containerPort: 8080
+            - name: http-webhook
+              containerPort: 9443
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: http-metrics
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /readyz
+              port: http-webhook
+              scheme: HTTPS
+          volumeMounts:
+              # Paths hardcoded in source code
+              # https://github.com/cloudnative-pg/cloudnative-pg/blob/main/internal/cmd/manager/controller/controller.go#L51
+            - name: empty-dir
+              mountPath: /controller
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /plugins
+              subPath: plugins-dir
+            - mountPath: /run/secrets/cnpg.io/webhook
+              name: webhook-certificates
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        # Hardcoded in source code
+        # https://github.com/cloudnative-pg/cloudnative-pg/blob/main/internal/cmd/manager/controller/controller.go#L51
+        - name: webhook-certificates
+          secret:
+            defaultMode: 420
+            optional: true
+            secretName: cnpg-webhook-cert
+---
+# Source: cloudnative-pg/templates/operator/mutatingwebhookconfiguration.yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  # Hardcoded in source code
+  # https://github.com/cloudnative-pg/cloudnative-pg/blob/main/internal/cmd/manager/controller/controller.go#L51
+  name: cnpg-mutating-webhook-configuration
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: operator
+webhooks:
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: cnpg-webhook-service
+        namespace: kx
+        path: /mutate-postgresql-cnpg-io-v1-backup
+        port: 443
+    failurePolicy: Fail
+    name: mbackup.cnpg.io
+    rules:
+      - apiGroups:
+          - postgresql.cnpg.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+        - backups
+    sideEffects: None
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: cnpg-webhook-service
+        namespace: kx
+        path: /mutate-postgresql-cnpg-io-v1-cluster
+        port: 443
+    failurePolicy: Fail
+    name: mcluster.cnpg.io
+    rules:
+      - apiGroups:
+          - postgresql.cnpg.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+        - clusters
+    sideEffects: None
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: cnpg-webhook-service
+        namespace: kx
+        path: /mutate-postgresql-cnpg-io-v1-scheduledbackup
+        port: 443
+    failurePolicy: Fail
+    name: mscheduledbackup.cnpg.io
+    rules:
+      - apiGroups:
+          - postgresql.cnpg.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - scheduledbackups
+    sideEffects: None
+
+---
+# Source: cloudnative-pg/templates/operator/validatingwebhookconfiguration.yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  # Hardcoded in source code
+  # https://github.com/cloudnative-pg/cloudnative-pg/blob/main/internal/cmd/manager/controller/controller.go#L51
+  name: cnpg-validating-webhook-configuration
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cloudnative-pg
+    app.kubernetes.io/version: 1.26.1
+    helm.sh/chart: cloudnative-pg-1.0.11
+    app.kubernetes.io/part-of: cloudnative-pg
+    app.kubernetes.io/component: operator
+webhooks:
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: cnpg-webhook-service
+        namespace: kx
+        path: /validate-postgresql-cnpg-io-v1-backup
+        port: 443
+    failurePolicy: Fail
+    name: vbackup.cnpg.io
+    rules:
+      - apiGroups:
+          - postgresql.cnpg.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - backups
+    sideEffects: None
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: cnpg-webhook-service
+        namespace: kx
+        path: /validate-postgresql-cnpg-io-v1-cluster
+        port: 443
+    failurePolicy: Fail
+    name: vcluster.cnpg.io
+    rules:
+      - apiGroups:
+          - postgresql.cnpg.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - clusters
+    sideEffects: None
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: cnpg-webhook-service
+        namespace: kx
+        path: /validate-postgresql-cnpg-io-v1-scheduledbackup
+        port: 443
+    failurePolicy: Fail
+    name: vscheduledbackup.cnpg.io
+    rules:
+      - apiGroups:
+          - postgresql.cnpg.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - scheduledbackups
+    sideEffects: None
+  - admissionReviewVersions:
+      - v1
+    clientConfig:
+      service:
+        name: cnpg-webhook-service
+        namespace: kx
+        path: /validate-postgresql-cnpg-io-v1-pooler
+        port: 443
+    failurePolicy: Fail
+    name: vpooler.cnpg.io
+    rules:
+      - apiGroups:
+          - postgresql.cnpg.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - poolers
+    sideEffects: None

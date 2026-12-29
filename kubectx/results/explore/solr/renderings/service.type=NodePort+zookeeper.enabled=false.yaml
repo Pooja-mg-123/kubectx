@@ -1,0 +1,426 @@
+---
+# Source: solr/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-solr
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: solr
+    app.kubernetes.io/version: 9.9.0
+    helm.sh/chart: solr-9.6.10
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: solr
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8983
+        - port: 8983
+
+---
+# Source: solr/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-solr
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: solr
+    app.kubernetes.io/version: 9.9.0
+    helm.sh/chart: solr-9.6.10
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: solr
+      app.kubernetes.io/component: solr
+
+---
+# Source: solr/templates/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-solr
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: solr
+    app.kubernetes.io/version: 9.9.0
+    helm.sh/chart: solr-9.6.10
+    app.kubernetes.io/component: solr
+automountServiceAccountToken: false
+
+---
+# Source: solr/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-solr
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: solr
+    app.kubernetes.io/version: 9.9.0
+    helm.sh/chart: solr-9.6.10
+    app.kubernetes.io/component: solr
+  namespace: "kx"
+type: Opaque
+data:
+  solr-password: "TXZKWkN0SkVjeQ=="
+
+---
+# Source: solr/templates/scripts-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-solr-scripts
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: solr
+    app.kubernetes.io/version: 9.9.0
+    helm.sh/chart: solr-9.6.10
+    app.kubernetes.io/component: solr
+data:
+  init-certs.sh: |-
+    #!/bin/bash
+
+    . /opt/bitnami/scripts/liblog.sh
+    export SOLR_SSL_KEY_STORE_PASSWORD="$(< $SOLR_SSL_KEY_STORE_PASSWORD_FILE)"
+    export SOLR_SSL_TRUST_STORE_PASSWORD="$(< $SOLR_SSL_TRUST_STORE_PASSWORD_FILE)"
+
+    if [[ -f "/certs/keystore.p12" ]] && [[ -f "/certs/truststore.p12" ]]; then
+        # the user provided keystore.p12 and truststore.p12 files (prefered)
+        cp "/certs/keystore.p12" "/opt/bitnami/solr/certs/keystore.p12"
+        cp "/certs/truststore.p12" "/opt/bitnami/solr/certs/truststore.p12"
+    elif [[ -f "/certs/ca.crt" ]] && [[ -f "/certs/tls.key" ]] && [[ -f "/certs/tls.crt" ]]; then
+        # the user provided ca.crt & tls.key & tls.crt so we "calculate" keystore.p12 and truststore.p12
+        openssl pkcs12 -export -in "/certs/tls.crt" \
+            -inkey "/certs/tls.key" -out "/tmp/keystore.p12" \
+            -passin pass:"/certs/tls.key" -passout pass:"${SOLR_SSL_KEY_STORE_PASSWORD}"
+        keytool -importkeystore -srckeystore "/tmp/keystore.p12" \
+            -srcstoretype PKCS12 \
+            -srcstorepass "${SOLR_SSL_KEY_STORE_PASSWORD}" \
+            -deststorepass "${SOLR_SSL_KEY_STORE_PASSWORD}" \
+            -destkeystore "/opt/bitnami/solr/certs/keystore.p12" \
+            -noprompt
+        rm "/tmp/keystore.p12"
+        keytool -import -file "/certs/ca.crt" -keystore "/opt/bitnami/solr/certs/truststore.p12" -storepass "${SOLR_SSL_TRUST_STORE_PASSWORD}" -noprompt
+    else
+        info "No certificate files provided ... nothing to do ..."
+    fi
+  setup.sh: |-
+    #!/bin/bash
+    NODE_ID="${MY_POD_NAME#"kx-solr-"}"
+    if [[ "$NODE_ID" -eq "0" ]]; then
+        export SOLR_CLOUD_BOOTSTRAP=yes
+    fi
+    # Use hostname instead of IP to register in ZooKeeper
+    export SOLR_HOST="${MY_POD_NAME}.kx-solr-headless.kx.svc.cluster.local"
+    /opt/bitnami/scripts/solr/entrypoint.sh /opt/bitnami/scripts/solr/run.sh
+
+---
+# Source: solr/templates/svc-headless.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-solr-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: solr
+    app.kubernetes.io/version: 9.9.0
+    helm.sh/chart: solr-9.6.10
+    app.kubernetes.io/component: solr
+spec:
+  type: ClusterIP
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: tcp-client
+      port: 8983
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: solr
+    app.kubernetes.io/component: solr
+
+---
+# Source: solr/templates/svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-solr
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: solr
+    app.kubernetes.io/version: 9.9.0
+    helm.sh/chart: solr-9.6.10
+    app.kubernetes.io/component: solr
+spec:
+  type: NodePort
+  externalTrafficPolicy: "Cluster"
+  sessionAffinity: None
+  ports:
+    - name: tcp-client
+      port: 8983
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: solr
+    app.kubernetes.io/component: solr
+
+---
+# Source: solr/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-solr
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: solr
+    app.kubernetes.io/version: 9.9.0
+    helm.sh/chart: solr-9.6.10
+    app.kubernetes.io/component: solr
+  namespace: "kx"
+spec:
+  podManagementPolicy: Parallel
+  replicas: 3
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: solr
+      app.kubernetes.io/component: solr
+  serviceName: kx-solr-headless
+  updateStrategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/secrets: ea06d907f07dd20a784227c780ae51f5860445499a948f10447dba9759c1156a
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: solr
+        app.kubernetes.io/version: 9.9.0
+        helm.sh/chart: solr-9.6.10
+        app.kubernetes.io/component: solr
+    spec:
+      serviceAccountName: kx-solr
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: solr
+                    app.kubernetes.io/component: solr
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      enableServiceLinks: true
+      initContainers:
+        - name: prepare-server-dir
+          image: docker.io/bitnami/solr:9.9.0-debian-12-r1
+          imagePullPolicy: "IfNotPresent"
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 1536Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 1024Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              #!/bin/bash
+
+              . /opt/bitnami/scripts/liblog.sh
+
+              info "Copying server dir to empty dir"
+              # In order to not break the application functionality (such as upgrades or plugins) we need
+              # to make the base directory writable, so we need to copy it to an empty dir volume
+              cp -r --preserve=mode /opt/bitnami/solr/server /emptydir/app-server-dir
+
+              info "Copy operation completed"
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /emptydir
+      containers:
+        - name: solr
+          image: docker.io/bitnami/solr:9.9.0-debian-12-r1
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /scripts/setup.sh
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: MY_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: SOLR_ENABLE_CLOUD_MODE
+              value: "yes"
+            - name: SOLR_NUMBER_OF_NODES
+              value: "3"
+            - name: SOLR_PORT_NUMBER
+              value: "8983"
+            - name: SOLR_SERVER_DIRECTORY
+              value: "server"
+            - name: SOLR_COLLECTION
+              value: "my-collection"
+            - name: SOLR_COLLECTION_SHARDS
+              value: "1"
+            - name: SOLR_COLLECTION_REPLICAS
+              value: "2"
+            - name: SOLR_ENABLE_AUTHENTICATION
+              value: "yes"
+            - name: SOLR_ADMIN_USERNAME
+              value: "admin"
+            - name: SOLR_ADMIN_PASSWORD_FILE
+              value: /opt/bitnami/solr/secrets/pass/solr-password
+            - name: SOLR_ZK_HOSTS
+              value: "kx-zookeeper-0.kx-zookeeper-headless.kx.svc.cluster.local:2181,kx-zookeeper-1.kx-zookeeper-headless.kx.svc.cluster.local:2181,kx-zookeeper-2.kx-zookeeper-headless.kx.svc.cluster.local:2181"
+          ports:
+            - name: http
+              containerPort: 8983
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 1536Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 1024Mi
+          livenessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 40
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 15
+            exec:
+              command:
+              - /bin/bash
+              - -ec
+              - |
+                export SOLR_ADMIN_PASSWORD="$(< $SOLR_ADMIN_PASSWORD_FILE)"
+                curl --silent --connect-timeout 15000 --user ${SOLR_ADMIN_USERNAME}:${SOLR_ADMIN_PASSWORD} http://localhost:${SOLR_PORT_NUMBER}/solr/admin/info/system | grep --quiet  '\"status\":0'
+          readinessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 60
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 15
+            exec:
+              command:
+              - /bin/bash
+              - -ec
+              - |
+                export SOLR_ADMIN_PASSWORD="$(< $SOLR_ADMIN_PASSWORD_FILE)"
+                curl --silent --connect-timeout 15000 --user ${SOLR_ADMIN_USERNAME}:${SOLR_ADMIN_PASSWORD} http://localhost:${SOLR_PORT_NUMBER}/api/node/health | grep --quiet  '\"status\":\"OK\"'
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/solr/server
+              subPath: app-server-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/solr/logs
+              subPath: app-logs-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/solr/tmp
+              subPath: app-tmp-dir
+            - name: scripts
+              mountPath: /scripts/setup.sh
+              subPath: setup.sh
+            - name: solr-pass-secret
+              mountPath: /opt/bitnami/solr/secrets/pass
+            - name: data
+              mountPath: /bitnami/solr
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: scripts
+          configMap:
+            name: kx-solr-scripts
+            defaultMode: 0755
+        - name: solr-pass-secret
+          secret:
+            secretName: kx-solr
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+        annotations:
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"

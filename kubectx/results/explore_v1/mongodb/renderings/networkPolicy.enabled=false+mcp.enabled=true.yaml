@@ -1,0 +1,772 @@
+---
+# Source: mongodb/templates/mcp/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-mongodb-mcp
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mcp
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: mongodb
+      app.kubernetes.io/component: mcp
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8443
+
+---
+# Source: mongodb/templates/mcp/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-mongodb-mcp
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mcp
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: mongodb
+      app.kubernetes.io/component: mcp
+
+---
+# Source: mongodb/templates/standalone/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-mongodb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mongodb
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: mongodb
+      app.kubernetes.io/component: mongodb
+
+---
+# Source: mongodb/templates/mcp/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-mongodb-mcp
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mcp
+automountServiceAccountToken: false
+
+---
+# Source: mongodb/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-mongodb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+secrets:
+  - name: kx-mongodb
+automountServiceAccountToken: false
+
+---
+# Source: mongodb/templates/mcp/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-mongodb-mcp-auth-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mcp
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURuakNDQW9hZ0F3SUJBZ0lRYjdnQWMwKzAwMmdkUkNSWU5NT3NJREFOQmdrcWhraUc5dzBCQVFzRkFEQWUKTVJ3d0dnWURWUVFERXhOdGIyNW5iMlJpTFcxamNDMWhkWFJvTFdOaE1CNFhEVEkyTVRFeE5qQTVORE0xTVZvWApEVEkzTVRFeE5qQTVORE0xTVZvd0dURVhNQlVHQTFVRUF4TU9hM2d0Ylc5dVoyOWtZaTF0WTNBd2dnRWlNQTBHCkNTcUdTSWIzRFFFQkFRVUFBNElCRHdBd2dnRUtBb0lCQVFDZjZneCt2Ymt3QlZ5dHlnN2tidmZkUmFaUHVTQTYKczhjZUlVaVYvdU9SSWd2NzNIRFJsS3l2aWRkS0pRdkhFSXlxcnhpYTY1RHNuRWp2TXQwcWZuTWxEK09qZUREWApNRUxoNGlvNXVOYUlycDB3bE1ZaXVCTlorS1l1ZTJuQ1U0N0VhNFRPYXdlSlRrK2lYSFFsV0ZNNVN0UThMSUdYCmVBaUd0cGN2MkdJcklmTHFJWjcySXNDckl3Z1lLTmJYZXFlZG5HWHhlSHNOSEJmK3gzN3VQL3VldWl4OHVpTGoKREtSYk9MeFQ4NXdVZ3lnTmlyT0dTejVlUWJpY0tDL0dKMStwNy9vQ0M5dWFlSCtWUTllaVVUTUxsZzZmZFE1ago1UVhGVnphUDJrUFcvOXhLS3lKbEY4VmlhTHlHVDhrQzk0YWhLODVhekRRM3FJcHZNWTFPV296SkFnTUJBQUdqCmdkd3dnZGt3RGdZRFZSMFBBUUgvQkFRREFnV2dNQjBHQTFVZEpRUVdNQlFHQ0NzR0FRVUZCd01CQmdnckJnRUYKQlFjREFqQU1CZ05WSFJNQkFmOEVBakFBTUI4R0ExVWRJd1FZTUJhQUZHSjRVOXBuUjlFMUJzc0Y4ai9pSlREYQo1bW8yTUhrR0ExVWRFUVJ5TUhDQ0kydDRMVzF2Ym1kdlpHSXRiV053TG10NExuTjJZeTVqYkhWemRHVnlMbXh2ClkyRnNnaFZyZUMxdGIyNW5iMlJpTFcxamNDNXJlQzV6ZG1PQ0VXdDRMVzF2Ym1kdlpHSXRiV053TG10NGdnNXIKZUMxdGIyNW5iMlJpTFcxamNJSUpiRzlqWVd4b2IzTjBod1IvQUFBQk1BMEdDU3FHU0liM0RRRUJDd1VBQTRJQgpBUUJtRHlTMHVaZEJZekxDSXgrNThsSlFkQWM1TFd2OW4ydHlweERwVW13bXNzS08zQmNlajhUWko4UjJzWGJPCmlrbnVVaGdoSzk4MUVCWW1rMThEK042Q3RCSE9ZNW92dCtvZ2IwUlF2UjZVeXRqNkxwMXZYNHcyNGx2eTNrSEsKMFFFZ1JuUlFlVUY4S3pLc2k1b013dUkrclh2cllFdEhCbWxIUVk1TlpXU29UejBJTkNkNnVWb1cxd055VzZkcgpKQTQvNWNNa3RUNVlhZitGT2pCclJkL0dFeXFMUzZPeWJNSnc3V1NCemlMWVFmd0hFWmFmNm5HVnIxRkk2N3BGCitNbTBMNjd3QkJLelhTelhaWTU0M0JOSUhiZGNFK1o1dnA3QXdpV1dsNmN0QmFXaFI4SEdsYWR1L0ZDWTV2YTQKYXQvOTFJcjQrcEpiZUVidzBOVERYalhCCi0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb2dJQkFBS0NBUUVBbitvTWZyMjVNQVZjcmNvTzVHNzMzVVdtVDdrZ09yUEhIaUZJbGY3amtTSUwrOXh3CjBaU3NyNG5YU2lVTHh4Q01xcThZbXV1UTdKeEk3ekxkS241ekpRL2pvM2d3MXpCQzRlSXFPYmpXaUs2ZE1KVEcKSXJnVFdmaW1MbnRwd2xPT3hHdUV6bXNIaVU1UG9seDBKVmhUT1VyVVBDeUJsM2dJaHJhWEw5aGlLeUh5NmlHZQo5aUxBcXlNSUdDalcxM3Fublp4bDhYaDdEUndYL3NkKzdqLzducm9zZkxvaTR3eWtXemk4VS9PY0ZJTW9EWXF6CmhrcytYa0c0bkNndnhpZGZxZS82QWd2Ym1uaC9sVVBYb2xFekM1WU9uM1VPWStVRnhWYzJqOXBEMXYvY1Npc2kKWlJmRlltaThoay9KQXZlR29Tdk9Xc3cwTjZpS2J6R05UbHFNeVFJREFRQUJBb0lCQUE5cDh1eGdneklpd2kwcQpOY2RFL3ZWQUdtakMwbDEyS0xJNXlSSlVNRUUwQSsyeDhObnl0N1p2MWVXYXJvandpbTZGVkJ6U3FmUjBsLzhlCmF2MEdsVGkwVUYvWVhQVFEvUkZpeUdrcDdOdmQ0TjdtNkRZK2dmY0JKWnVEWDgxUVdvbUtSNUhSOVRjQjZtRWYKQWo3N1JZSlhPUi9YdG1JUU90b3BUV2RhTnhRckdZcEFzUHFsbisrRzhxRjhRUUgvZkFrS2Iwa1lFMXB0TjV4QwpNbGYvWkdlQ0RoT2xSbmhhazA0OFh0REt6ODc1UEdaWVl5L05ZVkQ3Mys5dWlDQUxHSkJadjJ0a1dIVWpFWW55CjQzUDN1UFVuc3dvYVhmc1MvSk9hemwzajAwTlpVSHNYYW5kazFTRnZYVzA5bzRPQXMvUWYzSTIvdUlmVHhHaksKdmJRdWpJVUNnWUVBeUpTWXN5MHVMNUFFL3ZNbGtjVGlHd25GZk5EazVhTzcyeFQrdDRTajlDaGxCTXVPNmFxNQowM1htRno0T0FUT2ppS3dHZXIrejJyZkY0UWRxei9ueFgvTDlHeHVRSzB3RWZ3R2YvVmZNY0RHc21QMTVITlZ3CjNzV0dNaVBNaUhwcW41RnhWbENyc2dNbGdUVy9LSXVKZ016L3R3OU9zVS9BUDlsbm9zSHkzQ2NDZ1lFQXpCa1AKc3gzVStVcC9Gb3ArVTNMeUcvbm5nMDQ3OHdGZFBOQVpVY0pLUmRYSzBVMiswQnlhSjZET3BxalJNa0FHbDlIUwpTd0VyR2FMSnhxdGY1bEc3MUlsdEJpbjN2bGxxQzgwMXBidzU2ZGQraTVDcHkzd3RraXBhVWEwVzRtdldjeUdICmNSdUs1UFdpQnM4K3htN3BIdll1UUh3UnZoZHVpditEaXpIbXRZOENnWUJ1enRDUTQ1dkpRTW5Sd3FkMW9RdTgKSGlqUXJHSlhqcDJnQ1RneVQvOTNTYjJNNlp0NDhRMFppZDlqNWE4ODhMY2VNTktmaXpvajBUUnEvWHIvakRmUgpadDUyMUVKUCtQM2U0Qm52amtwdGpMT3FEUldVWFVHdWYvYUR5bzBhdEc0azJ1ZCs1TEFGZG9HSW9SV0tvNU9CCjZUNDNkaWhtQWdYV0FCZWxyWG1xTHdLQmdCdndGa2tUZlZLK2t0VDRFa0RFREVZdUdEWE9JTUNyNENKeDdmVlcKSGlxZkVFdEVWQ2xTc1B0WnRNLzFiZVZ1QkRrRi9MNU5vNk8zdDkwZEdseUJ0YTlyUEdSS25HSVBCVWdtU0FDdQoybEtiTC9SVTBobExuMFZSek5rL1UxR2RKMWJOTVNnWGVCVE5WdWVOdU84YXdZaCtkR2haVTJoczlySEtOaXg0Cm9UY2JBb0dBRXcwc3JRb3FCUWtwclNxcktwaFpseU1wMEtaRFo2M1pBWE9ONjlIWUVNSVBUK2FQbnlXN1JVQnUKY1V0WHNybDdzdVl5TDZIdGh3ZmdHMCtmaTZXdnpOQnhKTUU1VUk3OGpLVFpyaTZmYW03Nmx3Ky9pM0daT1RKVApldENqR292YkZqK2NIMG9kcmNzM3kzNDU5dEtnLzEyTWJoZWdpYWdSSGoxUmNUalMyWkk9Ci0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURKekNDQWcrZ0F3SUJBZ0lRVnlWQ1BuNnR3T21NRVl1dXF3SEUzVEFOQmdrcWhraUc5dzBCQVFzRkFEQWUKTVJ3d0dnWURWUVFERXhOdGIyNW5iMlJpTFcxamNDMWhkWFJvTFdOaE1CNFhEVEkyTVRFeE5qQTVORE0xTVZvWApEVEkzTVRFeE5qQTVORE0xTVZvd0hqRWNNQm9HQTFVRUF4TVRiVzl1WjI5a1lpMXRZM0F0WVhWMGFDMWpZVENDCkFTSXdEUVlKS29aSWh2Y05BUUVCQlFBRGdnRVBBRENDQVFvQ2dnRUJBTFJ0VmNReTNNSVlpa214Q0NWb05CWnQKNEx3cmh6SWViQVZwVUsxUm5QVzhvSzl1SHd1YjA0bmFLVkloTWtLalpnWjNEOStzK01FUE1CQ3RwRENtRDRJZApGYytRWE5TQWJSaTFnK1BWV0s4L2tab1ljT0wzR21kL09RdXptVzJnY3RFYTE5MTdYaGF1dERQN0NQcXZtWFlNCnAvMFBKZTlqVFY3Q2VkamZlK215ZDludVdDeU53cXJLOUw2MTVPMzRwYnRHdXN4M3VPTTB0RUp4MEE5TFp0M3kKOUZEYmdZOC9FOWF5WlptQVNkMlRVU0dZMXdKVy9mQ2dUdVU1RmpUZ2kxblpPaVV1N2FwYi9nbWZCenRlSjVlTgpEZnpnSXYzTjhwbktJZGtlQnBXdHVUYTU3cDVkVDlRUzA1T1RBUWt2a0ViNVhsT2RnYUFreFJzYjhJL1VjQUVDCkF3RUFBYU5oTUY4d0RnWURWUjBQQVFIL0JBUURBZ0trTUIwR0ExVWRKUVFXTUJRR0NDc0dBUVVGQndNQkJnZ3IKQmdFRkJRY0RBakFQQmdOVkhSTUJBZjhFQlRBREFRSC9NQjBHQTFVZERnUVdCQlJpZUZQYVowZlJOUWJMQmZJLwo0aVV3MnVacU5qQU5CZ2txaGtpRzl3MEJBUXNGQUFPQ0FRRUFDbjlLRzZ1MUgvS3hzY21iczBLSHJUVWNTS2NRCmJaWlVkUUFSWHRDNFYyV3JkUURkbXdSU3V6V0RORkM1NC9jRVpXQ0RNZFU2Umx5OFdVbmhHYVlTN3FvK28vdzUKOGkyeG1vWnJucCtNenpsa2FxbUkxclZIVkYyQ0JTQ2xBcHliVFVoM2lvMWIrUUMzOUk1L0E2UFlvS1JnSDdLaQpDSEhMNmpQV09QVUMrd3BuQ2Y1aTJGaVZ1ZHVMVmFMWlAvVWdsTjY4ZWpSTkpJcFpwMTN4RDFNbUcrbmtPNGlFCmRvczU0Q0JNMXpoOGJnNkNCc1dZQ05XeTI5b2lQM3E5UHpXdnlQaWtQbFY3NUNrSENwdzRzbDB4U3JLTWlaQTAKWm5RQnUrYVM4YWFJMi93OVB6UlorOG9KdWowSVhzbzEvdFA5ajNuVVFEYTdwVjY3OCtjaWNWZFNHZz09Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K
+
+---
+# Source: mongodb/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-mongodb
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mongodb
+type: Opaque
+data:
+  mongodb-root-password: "MHJuZmlNakpYMg=="
+
+---
+# Source: mongodb/templates/common-scripts-cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-mongodb-common-scripts
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mongodb
+data:
+  startup-probe.sh: |
+    #!/bin/bash
+    exec mongosh  $TLS_OPTIONS --port $MONGODB_PORT_NUMBER --eval 'if (!(db.hello().isWritablePrimary || db.hello().secondary)) { throw new Error("Not ready") }'
+  readiness-probe.sh: |
+    #!/bin/bash
+    # Run the proper check depending on the version
+    [[ $(mongod -version | grep "db version") =~ ([0-9]+\.[0-9]+\.[0-9]+) ]] && VERSION=${BASH_REMATCH[1]}
+    . /opt/bitnami/scripts/libversion.sh
+    VERSION_MAJOR="$(get_sematic_version "$VERSION" 1)"
+    VERSION_MINOR="$(get_sematic_version "$VERSION" 2)"
+    VERSION_PATCH="$(get_sematic_version "$VERSION" 3)"
+    readiness_test='db.isMaster().ismaster || db.isMaster().secondary'
+    if [[ ( "$VERSION_MAJOR" -ge 5 ) || ( "$VERSION_MAJOR" -ge 4 && "$VERSION_MINOR" -ge 4 && "$VERSION_PATCH" -ge 2 ) ]]; then
+        readiness_test='db.hello().isWritablePrimary || db.hello().secondary'
+    fi
+    exec mongosh  $TLS_OPTIONS --port $MONGODB_PORT_NUMBER --eval "if (!(${readiness_test})) { throw new Error(\"Not ready\") }"
+  ping-mongodb.sh: |
+    #!/bin/bash
+    exec mongosh  $TLS_OPTIONS --port $MONGODB_PORT_NUMBER --eval "db.adminCommand('ping')"
+
+---
+# Source: mongodb/templates/standalone/pvc.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: kx-mongodb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mongodb
+  annotations:
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "8Gi"
+  
+
+---
+# Source: mongodb/templates/mcp/clusterrole-client.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-mongodb-kx-mcp-auth
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mcp
+rules:
+  - nonResourceURLs: ["/mcp", "/mcp/*", "/healthz", "/readyz"]
+    verbs: ["get"]
+
+---
+# Source: mongodb/templates/mcp/clusterrole-server.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-mongodb-kx-mcp-auth-proxy
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mcp
+rules:
+  - apiGroups:
+      - authentication.k8s.io
+    resources:
+      - tokenreviews
+    verbs:
+      - create
+  - apiGroups:
+      - authorization.k8s.io
+    resources:
+      - subjectaccessreviews
+    verbs:
+      - create
+
+---
+# Source: mongodb/templates/mcp/clusterrolebinding-client.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-mongodb-kx-mcp-auth
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mcp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kx-mongodb-kx-mcp-auth
+subjects:
+  # Grant access to the MCP service account itself
+  - kind: ServiceAccount
+    name: kx-mongodb-mcp
+    namespace: kx
+
+---
+# Source: mongodb/templates/mcp/clusterrolebinding-server.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-mongodb-kx-mcp-auth-proxy
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mcp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kx-mongodb-kx-mcp-auth-proxy
+subjects:
+  - kind: ServiceAccount
+    name: kx-mongodb-mcp
+    namespace: kx
+
+---
+# Source: mongodb/templates/mcp/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-mongodb-mcp
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mcp
+spec:
+  type: ClusterIP
+  ports:
+    - name: https
+      port: 8443
+      protocol: TCP
+      targetPort: https
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/component: mcp
+
+---
+# Source: mongodb/templates/standalone/svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-mongodb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mongodb
+spec:
+  type: ClusterIP
+  publishNotReadyAddresses: false
+  ports:
+    - name: "mongodb"
+      port: 27017
+      targetPort: mongodb
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/component: mongodb
+
+---
+# Source: mongodb/templates/mcp/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-mongodb-mcp
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mcp
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: mongodb
+      app.kubernetes.io/component: mcp
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: mongodb
+        app.kubernetes.io/version: 9.0.8
+        helm.sh/chart: mongodb-20.0.20
+        app.kubernetes.io/component: mcp
+    spec:
+      serviceAccountName: kx-mongodb-mcp
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: mongodb
+                    app.kubernetes.io/component: mcp
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      containers:
+        - name: mcp-mongodb
+          image: registry-1.docker.io/bitnami/mcp-mongodb:latest
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              # Read credentials
+              export MONGODB_USERNAME="root"
+              export MONGODB_PASSWORD="$(< /bitnami/mongodb/secrets/mongodb-root-password)"
+              export MONGODB_DATABASE="admin"
+              
+              # MongoDB connection details
+              MONGODB_HOST="kx-mongodb.kx.svc.cluster.local:27017"
+              
+              # Execute MCP MongoDB server
+              exec mongodb-mcp-server \
+                --connectionString "mongodb://${MONGODB_USERNAME}:${MONGODB_PASSWORD}@${MONGODB_HOST}/${MONGODB_DATABASE}" \
+                --transport http \
+                --httpHost 127.0.0.1 \
+                --httpPort 8000 \
+                --loggers stderr \
+                --readOnly \
+          env:
+            - name: OPENSSL_FIPS
+              value: "yes"
+          envFrom:
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          ports:
+            - name: http
+              containerPort: 8000
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            exec:
+              command:
+                - pgrep
+                - -f
+                - mongodb-mcp-server
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            exec:
+              command:
+                - node
+                - -e
+                - |
+                  const c=require('net').createConnection({host:'127.0.0.1',port:8000},()=>{c.end();process.exit(0)});c.on('error',()=>process.exit(1));
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /.mongodb
+              subPath: app-mongodb-dir
+            - name: secrets
+              mountPath: /bitnami/mongodb/secrets
+              readOnly: true
+        - name: kube-rbac-proxy
+          image: registry-1.docker.io/bitnami/kube-rbac-proxy:latest
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - --secure-listen-address=0.0.0.0:8443
+            - --upstream=http://127.0.0.1:8000/
+            - --proxy-endpoints-port=8888
+            - --v=0
+            - --tls-cert-file=/certs/tls.crt
+            - --tls-private-key-file=/certs/tls.key
+          env:
+            - name: OPENSSL_FIPS
+              value: "yes"
+            - name: GODEBUG
+              value: "fips140=on"
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            - name: https
+              containerPort: 8443
+            - name: health
+              containerPort: 8888
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: health
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /healthz
+              port: health
+              scheme: HTTPS
+          volumeMounts:
+            - name: certs
+              mountPath: /certs
+              readOnly: true
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: secrets
+          secret:
+            secretName: kx-mongodb
+            defaultMode: 256
+        - name: certs
+          secret:
+            secretName: kx-mongodb-mcp-auth-crt
+            defaultMode: 256
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+
+---
+# Source: mongodb/templates/standalone/dep-sts.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-mongodb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: mongodb
+    app.kubernetes.io/version: 9.0.8
+    helm.sh/chart: mongodb-20.0.20
+    app.kubernetes.io/component: mongodb
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: mongodb
+      app.kubernetes.io/component: mongodb
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: mongodb
+        app.kubernetes.io/version: 9.0.8
+        helm.sh/chart: mongodb-20.0.20
+        app.kubernetes.io/component: mongodb
+    spec:
+      
+      automountServiceAccountToken: false
+      serviceAccountName: kx-mongodb
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: mongodb
+                    app.kubernetes.io/component: mongodb
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      
+      enableServiceLinks: true
+      initContainers:
+        
+        - name: log-dir
+          image: registry-1.docker.io/bitnami/mongodb:latest
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              ln -sf /dev/stdout "/opt/bitnami/mongodb/logs/mongodb.log"
+          securityContext:
+                    allowPrivilegeEscalation: false
+                    capabilities:
+                      drop:
+                      - ALL
+                    privileged: false
+                    readOnlyRootFilesystem: true
+                    runAsGroup: 1001
+                    runAsNonRoot: true
+                    runAsUser: 1001
+                    seLinuxOptions: {}
+                    seccompProfile:
+                      type: RuntimeDefault
+          resources:
+                    limits:
+                      cpu: 750m
+                      ephemeral-storage: 2Gi
+                      memory: 768Mi
+                    requests:
+                      cpu: 500m
+                      ephemeral-storage: 50Mi
+                      memory: 512Mi
+          env:
+            - name: OPENSSL_FIPS
+              value: "yes"
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /opt/bitnami/mongodb/logs
+              subPath: app-logs-dir
+      containers:
+        - name: mongodb
+          image: registry-1.docker.io/bitnami/mongodb:latest
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: MONGODB_ROOT_USER
+              value: "root"
+            - name: MONGODB_ROOT_PASSWORD_FILE
+              value: "/opt/bitnami/mongodb/secrets/mongodb-root-password"
+            - name: OPENSSL_FIPS
+              value: "yes"
+            - name: ALLOW_EMPTY_PASSWORD
+              value: "no"
+            - name: MONGODB_SYSTEM_LOG_VERBOSITY
+              value: "0"
+            - name: MONGODB_DISABLE_SYSTEM_LOG
+              value: "no"
+            - name: MONGODB_DISABLE_JAVASCRIPT
+              value: "no"
+            - name: MONGODB_ENABLE_JOURNAL
+              value: "yes"
+            - name: MONGODB_PORT_NUMBER
+              value: "27017"
+            - name: MONGODB_ENABLE_IPV6
+              value: "no"
+            - name: MONGODB_ENABLE_DIRECTORY_PER_DB
+              value: "no"
+          ports:
+            - name: mongodb
+              containerPort: 27017
+          livenessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            successThreshold: 1
+            timeoutSeconds: 10
+            exec:
+              command:
+                - /bitnami/scripts/ping-mongodb.sh
+          readinessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            exec:
+              command:
+                - /bitnami/scripts/readiness-probe.sh
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/mongodb/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/mongodb/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/mongodb/logs
+              subPath: app-logs-dir
+            - name: empty-dir
+              mountPath: /.mongodb
+              subPath: mongosh-home
+            - name: datadir
+              mountPath: /bitnami/mongodb
+              subPath: 
+            - name: common-scripts
+              mountPath: /bitnami/scripts
+            - name: mongodb-secrets
+              mountPath: /opt/bitnami/mongodb/secrets
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: common-scripts
+          configMap:
+            name: kx-mongodb-common-scripts
+            defaultMode: 0550
+        - name: mongodb-secrets
+          secret:
+            secretName: kx-mongodb
+        - name: datadir
+          persistentVolumeClaim:
+            claimName: kx-mongodb

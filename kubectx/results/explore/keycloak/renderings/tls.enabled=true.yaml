@@ -1,0 +1,774 @@
+---
+# Source: keycloak/charts/postgresql/templates/primary/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-postgresql
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/version: 17.6.0
+    helm.sh/chart: postgresql-16.7.26
+    app.kubernetes.io/component: primary
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: postgresql
+      app.kubernetes.io/component: primary
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 5432
+
+---
+# Source: keycloak/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-keycloak
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/version: 26.3.3
+    helm.sh/chart: keycloak-25.2.0
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: keycloak
+      app.kubernetes.io/component: keycloak
+      app.kubernetes.io/part-of: keycloak
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8080
+        - port: 8443
+        - port: 7800
+
+---
+# Source: keycloak/charts/postgresql/templates/primary/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-postgresql
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/version: 17.6.0
+    helm.sh/chart: postgresql-16.7.26
+    app.kubernetes.io/component: primary
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: postgresql
+      app.kubernetes.io/component: primary
+
+---
+# Source: keycloak/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-keycloak
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/version: 26.3.3
+    helm.sh/chart: keycloak-25.2.0
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: keycloak
+      app.kubernetes.io/component: keycloak
+      app.kubernetes.io/part-of: keycloak
+
+---
+# Source: keycloak/charts/postgresql/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-postgresql
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/version: 17.6.0
+    helm.sh/chart: postgresql-16.7.26
+automountServiceAccountToken: false
+
+---
+# Source: keycloak/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-keycloak
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/version: 26.3.3
+    helm.sh/chart: keycloak-25.2.0
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+automountServiceAccountToken: true
+
+---
+# Source: keycloak/charts/postgresql/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-postgresql
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/version: 17.6.0
+    helm.sh/chart: postgresql-16.7.26
+type: Opaque
+data:
+  postgres-password: "ZDM0bmJQNEExRg=="
+  password: "ZVJRTTJXbTRpSw=="
+  # We don't auto-generate LDAP password when it's not provided as we do for other passwords
+
+---
+# Source: keycloak/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-keycloak
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/version: 26.3.3
+    helm.sh/chart: keycloak-25.2.0
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+type: Opaque
+data:
+  admin-password: "NUV2UU1ydVNGUQ=="
+
+---
+# Source: keycloak/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-keycloak-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/version: 26.3.3
+    helm.sh/chart: keycloak-25.2.0
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUQyekNDQXNPZ0F3SUJBZ0lRUjNXd0l3blg2czUzTjFEMGJOYUZPakFOQmdrcWhraUc5dzBCQVFzRkFEQVcKTVJRd0VnWURWUVFERXd0clpYbGpiRzloYXkxallUQWVGdzB5TmpFeE1UWXhNRFUyTXpGYUZ3MHlOekV4TVRZeApNRFUyTXpGYU1CWXhGREFTQmdOVkJBTVRDMnQ0TFd0bGVXTnNiMkZyTUlJQklqQU5CZ2txaGtpRzl3MEJBUUVGCkFBT0NBUThBTUlJQkNnS0NBUUVBcTJjZ05tYVNpMERpMTFWQnpsZEYxcTJQU2NRNm9KMk9lOXprcjErWGpNTnkKWEk2Q0pSNlJJMVQrSjJwaWkyVHFBMEJFRmVDQ3pFZmJGYXViSE5sczNheVNGR2c1dVFhN2xBTTRyYXp3VmZJcgpvWERBWjdqeXlVUDJIbkFFSWc5ZkVmR0F3TExGS1VDV21LK0xWYUFKWkQyZ295TEhmdkhpRnlKOGt2SWZ5NEZBCkJIN3JaQ2xweWFvTUhHVHBYcnlacGlxc3ZoUEtuYi9OTzNzLzdiS2plbnlRcWFMQmY4YkpqczBPM2I3Rk9hMXUKSlpDd0ptemZFYUpjR24vSlM5a2tzQ2FNZzUvdVM3dFdPTmRVcUM5RTh1emRvdE1rR1lTR0Y3QTM2cmhWSkVxNApDN2RweGpnZU5OTm1lRWlCN2wrdHR2d2Q0VUhDSXArdzliUkxSeUZOaVFJREFRQUJvNElCSXpDQ0FSOHdEZ1lEClZSMFBBUUgvQkFRREFnV2dNQjBHQTFVZEpRUVdNQlFHQ0NzR0FRVUZCd01CQmdnckJnRUZCUWNEQWpBTUJnTlYKSFJNQkFmOEVBakFBTUI4R0ExVWRJd1FZTUJhQUZMQnBSKzBFREtwYU1LYVVFRFFqaDZ0Z1lwUFRNSUcrQmdOVgpIUkVFZ2JZd2diT0NLeW91YTNndGEyVjVZMnh2WVdzdGFHVmhaR3hsYzNNdWEzZ3VjM1pqTG1Oc2RYTjBaWEl1CmJHOWpZV3lDS1d0NExXdGxlV05zYjJGckxXaGxZV1JzWlhOekxtdDRMbk4yWXk1amJIVnpkR1Z5TG14dlkyRnMKZ2hScmVDMXJaWGxqYkc5aGF5MW9aV0ZrYkdWemM0SWdhM2d0YTJWNVkyeHZZV3N1YTNndWMzWmpMbU5zZFhOMApaWEl1Ykc5allXeUNDMnQ0TFd0bGVXTnNiMkZyZ2dreE1qY3VNQzR3TGpHQ0NXeHZZMkZzYUc5emREQU5CZ2txCmhraUc5dzBCQVFzRkFBT0NBUUVBVnV4aGlVYVdWZ1hMZE5naFVQK2pmL0ZWbTNWUkZJTElMMFhnWmtjSjlqOWgKT2RMbHB3QWNuVUw0QmowTGErV1l0WkNuWndFOVNtajFiMGhNOGxrREMyM3BZMWw3ODdjTWgyakIrYWkrampxaQpCUjB6TS9yODVLd3ZyWkR1R21sUFB5YjcrRXVyTWxLOUxQb2I4c2tWVFJpblRGbEhzZEMrSlAvak4ya1VBaGlZCi9IbGswWlZkbGw1N2hISXRUQi9IV2JsNDhVWDF3TXYrMEk5NWV3dko1WmR5eU5nb0x2UWVIVjBLS2NRWUFUY1QKYVVnT25UNDhiZjY2cHlqdnRrTTZaeThBVzhvbWVHcEFnOTJ4MEg3NkZYUk95THBXQTBWRjNvOXJGbHdOcmJQSQp4UC9YaytUSCtuN0VabEsxaGUzdllUQktHWWtWSi9lMTQzOFpvSCsxalE9PQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFcEFJQkFBS0NBUUVBcTJjZ05tYVNpMERpMTFWQnpsZEYxcTJQU2NRNm9KMk9lOXprcjErWGpNTnlYSTZDCkpSNlJJMVQrSjJwaWkyVHFBMEJFRmVDQ3pFZmJGYXViSE5sczNheVNGR2c1dVFhN2xBTTRyYXp3VmZJcm9YREEKWjdqeXlVUDJIbkFFSWc5ZkVmR0F3TExGS1VDV21LK0xWYUFKWkQyZ295TEhmdkhpRnlKOGt2SWZ5NEZBQkg3cgpaQ2xweWFvTUhHVHBYcnlacGlxc3ZoUEtuYi9OTzNzLzdiS2plbnlRcWFMQmY4YkpqczBPM2I3Rk9hMXVKWkN3CkptemZFYUpjR24vSlM5a2tzQ2FNZzUvdVM3dFdPTmRVcUM5RTh1emRvdE1rR1lTR0Y3QTM2cmhWSkVxNEM3ZHAKeGpnZU5OTm1lRWlCN2wrdHR2d2Q0VUhDSXArdzliUkxSeUZOaVFJREFRQUJBb0lCQUFGdGd4T3c3czlXZG5HcgphL0lNSGZIZmdSdGFSM1c1ZkNYdWErakh1UDN0MElKcVI2NVFWdFRHdi9ZakVxYXVoNG11Ti9TSzd0RURvd3JSClA1Q00wY2I4SHQyL2pkaTNiZFpPM0FNNUxOTWJaWmp3bU13MzE0N1hta2d3UmZzTTJVSTk2RlZUT1hqVXA5aHAKNml1NkNINWk5T0NwaFRyMjdtdmYyczVGVFZyUWZVZ0J0ZEVjTUFrMjhXU0ZlcXMvbWFmUFZoVGl4WFZWM2tmKwpqWk1ENG5Jekl0c3EybjdubmhzQ0ZSYmw3dXQrZ0RLbzF5K0F1ejhSSnZsd09vMmVqa3cxcEVMbURXdSt1VlI2CnRtSnNYQzFxOFhYRThQSHRxc2lNUVRBZzM5N0NxbExlMHVWc1lCQmJBRmo0QmpIN05rcDFjcGo4cUMvMkJWMWIKUVllblBqa0NnWUVBMkVvdGs5dWhOeVUyK0NDZUozZVFIRWhLTUdVMmswL1JKZ0xJK0VScG5ScDdNRkdRMXpVRwpLVWRWSnZjN0tzWmw2QU1BYVErN3ROY0NhUEZyTVVkTjBmc1c1SUZadkFJSWQreVVvdVZDaHA2anVlMlNYZ1JDClcvYnNyYWs2WXpZT3Z6d2Vxd1dOUk5NRWdqVUplWFY2dlNYYVFzQ1FFVERVUk9RaUlQUHVvM2NDZ1lFQXl0ODQKWU5KTysrYStpaUV4MmUySi85S05oc2U0ZGFaZTB5NThOd0FuU3pSQUdyQitlcXU5bUtGRW9JTXNNUVFjWEhRaAphQlYyVEZ6S0dQZlczVUI0YTduUTBiMGNnVGYxWUNJcVhWWUZ4QVlaOXFIZHdzVU0rcnE2OXpmQXhlbHc0bzZDCjd5OVlqcjd5cVJscmN4TFEvUHl2clVOSTdXVXFIUGtpY0NveDF2OENnWUVBZy9zbnVyemZzRjNXSUMwUE5QZ2gKaVJDWHJOWm1LaGdmZ1BsY0Z4cnY4M3p3UlBqUTBIRzdzNzZpZUdlT3hEaFNnUFFyOFBBMzAwOE1XbXRPeE1CRQovV2doZlFodGNHc3hMYlRBc25JQldWSStpRHN2QUkzS3pJRnR4VDZwc1ZhUVF5TjFkMWlvN3FGeGM5N1hURFZpCjB6N2c0N0RMZUtINk5adWNNODJHQmxzQ2dZRUFxcFViVUw1Rno2WHIzVFdnTjBCMjR2Ym1MY2hOb0E5dWVHQUQKN2pOZzF1bHVaWUsyTnV1bGxtc3p5MHZBb3M1MEVvRkxmYnRlSjBOMlk1d3h2UVJ5dlJJWE5lU3Z6UytDVVgwbwo1aVpvM3JUS3JBamE4T1REenllb0FpdU5HbHo1b0daNFRpb2ZhcGZBYnRPQzk5V0FpTmpuMXVaV3NkWjRuTGdYCmJ2enJ2MzBDZ1lBTGpXdUlnTGh1VXRtODA1cmVoNDRJOExMY3lXWGJFNHQ2blFoVmgycTRIZlpnSUM5Q0sxc0MKM21GNkR0UmVnUlZmSWpoZmVhaGcyWU05MDRFNFhuZGdIUW1VRDhacm5LK3pYajM5cHd3SS9ORmxzMU9pTXZPOApWUHI5dGZZWFV5RCtCbWI0OXl4dXpkdHpYNS82Wmt0dFVPRU1hcmx0QUQvVlB4dER4YXdXMGc9PQotLS0tLUVORCBSU0EgUFJJVkFURSBLRVktLS0tLQo=
+
+---
+# Source: keycloak/templates/configmap-env-vars.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-keycloak-env-vars
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/version: 26.3.3
+    helm.sh/chart: keycloak-25.2.0
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+data:
+  BITNAMI_DEBUG: "false"
+  KEYCLOAK_PRODUCTION: "false"
+  KC_LOG_LEVEL: "INFO"
+  KC_LOG_CONSOLE_OUTPUT: "default"
+  KC_BOOTSTRAP_ADMIN_USERNAME: "user"
+  KC_BOOTSTRAP_ADMIN_PASSWORD_FILE: /opt/bitnami/keycloak/secrets/admin-password
+  KC_HTTP_PORT: "8080"
+  KC_HTTP_MANAGEMENT_PORT: "9000"
+  KC_HTTP_ENABLED: "false"
+  KC_METRICS_ENABLED: "false"
+  KC_DB_URL: "jdbc:postgresql://kx-postgresql:5432/bitnami_keycloak?currentSchema=public"
+  KC_DB_SCHEMA: "public"
+  KC_DB_PASSWORD_FILE: /opt/bitnami/keycloak/secrets/db-password
+  KC_DB_USERNAME: "bn_keycloak"
+  KEYCLOAK_ENABLE_HTTPS: "true"
+  KC_HTTPS_PORT: "8443"
+  KEYCLOAK_HTTPS_USE_PEM: "true"
+  KC_HTTPS_CERTIFICATE_FILE: "/opt/bitnami/keycloak/certs/tls.crt"
+  KC_HTTPS_CERTIFICATE_KEY_FILE: "/opt/bitnami/keycloak/certs/tls.key"
+  KC_CACHE: "ispn"
+  KC_CACHE_STACK: "jdbc-ping"
+  KC_CACHE_CONFIG_FILE: "cache-ispn.xml"
+  JAVA_OPTS_APPEND: "-Djgroups.dns.query=kx-keycloak-headless.kx.svc.cluster.local"
+  KC_HTTP_RELATIVE_PATH: "/"
+  KC_SPI_ADMIN_REALM: "master"
+
+---
+# Source: keycloak/charts/postgresql/templates/primary/svc-headless.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-postgresql-hl
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/version: 17.6.0
+    helm.sh/chart: postgresql-16.7.26
+    app.kubernetes.io/component: primary
+  annotations:
+spec:
+  type: ClusterIP
+  clusterIP: None
+  # We want all pods in the StatefulSet to have their addresses published for
+  # the sake of the other Postgresql pods even before they're ready, since they
+  # have to be able to talk to each other in order to become ready.
+  publishNotReadyAddresses: true
+  ports:
+    - name: tcp-postgresql
+      port: 5432
+      targetPort: tcp-postgresql
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/component: primary
+
+---
+# Source: keycloak/charts/postgresql/templates/primary/svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-postgresql
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/version: 17.6.0
+    helm.sh/chart: postgresql-16.7.26
+    app.kubernetes.io/component: primary
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: tcp-postgresql
+      port: 5432
+      targetPort: tcp-postgresql
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/component: primary
+
+---
+# Source: keycloak/templates/headless-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-keycloak-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/version: 26.3.3
+    helm.sh/chart: keycloak-25.2.0
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+    - name: https
+      port: 8443
+      protocol: TCP
+      targetPort: https
+  publishNotReadyAddresses: true
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+
+---
+# Source: keycloak/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-keycloak
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/version: 26.3.3
+    helm.sh/chart: keycloak-25.2.0
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 80
+      protocol: TCP
+      targetPort: http
+      nodePort: null
+    - name: https
+      port: 443
+      protocol: TCP
+      targetPort: https
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+
+---
+# Source: keycloak/charts/postgresql/templates/primary/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-postgresql
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/version: 17.6.0
+    helm.sh/chart: postgresql-16.7.26
+    app.kubernetes.io/component: primary
+spec:
+  replicas: 1
+  serviceName: kx-postgresql-hl
+  updateStrategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: postgresql
+      app.kubernetes.io/component: primary
+  template:
+    metadata:
+      name: kx-postgresql
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: postgresql
+        app.kubernetes.io/version: 17.6.0
+        helm.sh/chart: postgresql-16.7.26
+        app.kubernetes.io/component: primary
+    spec:
+      serviceAccountName: kx-postgresql
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: postgresql
+                    app.kubernetes.io/component: primary
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      hostNetwork: false
+      hostIPC: false
+      containers:
+        - name: postgresql
+          image: docker.io/bitnami/postgresql:17.6.0-debian-12-r0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: POSTGRESQL_PORT_NUMBER
+              value: "5432"
+            - name: POSTGRESQL_VOLUME_DIR
+              value: "/bitnami/postgresql"
+            - name: PGDATA
+              value: "/bitnami/postgresql/data"
+            # Authentication
+            - name: POSTGRES_USER
+              value: "bn_keycloak"
+            - name: POSTGRES_PASSWORD_FILE
+              value: /opt/bitnami/postgresql/secrets/password
+            - name: POSTGRES_POSTGRES_PASSWORD_FILE
+              value: /opt/bitnami/postgresql/secrets/postgres-password
+            - name: POSTGRES_DATABASE
+              value: "bitnami_keycloak"
+            # LDAP
+            - name: POSTGRESQL_ENABLE_LDAP
+              value: "no"
+            # TLS
+            - name: POSTGRESQL_ENABLE_TLS
+              value: "no"
+            # Audit
+            - name: POSTGRESQL_LOG_HOSTNAME
+              value: "false"
+            - name: POSTGRESQL_LOG_CONNECTIONS
+              value: "false"
+            - name: POSTGRESQL_LOG_DISCONNECTIONS
+              value: "false"
+            - name: POSTGRESQL_PGAUDIT_LOG_CATALOG
+              value: "off"
+            # Others
+            - name: POSTGRESQL_CLIENT_MIN_MESSAGES
+              value: "error"
+            - name: POSTGRESQL_SHARED_PRELOAD_LIBRARIES
+              value: "pgaudit"
+          ports:
+            - name: tcp-postgresql
+              containerPort: 5432
+          livenessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - exec pg_isready -U "bn_keycloak" -d "dbname=bitnami_keycloak" -h 127.0.0.1 -p 5432
+          readinessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - -e
+                - |
+                  exec pg_isready -U "bn_keycloak" -d "dbname=bitnami_keycloak" -h 127.0.0.1 -p 5432
+                  [ -f /opt/bitnami/postgresql/tmp/.initialized ] || [ -f /bitnami/postgresql/.initialized ]
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/postgresql/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/postgresql/tmp
+              subPath: app-tmp-dir
+            - name: postgresql-password
+              mountPath: /opt/bitnami/postgresql/secrets/
+            - name: dshm
+              mountPath: /dev/shm
+            - name: data
+              mountPath: /bitnami/postgresql
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: postgresql-password
+          secret:
+            secretName: kx-postgresql
+        - name: dshm
+          emptyDir:
+            medium: Memory
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"
+        
+
+---
+# Source: keycloak/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-keycloak
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: keycloak
+    app.kubernetes.io/version: 26.3.3
+    helm.sh/chart: keycloak-25.2.0
+    app.kubernetes.io/component: keycloak
+    app.kubernetes.io/part-of: keycloak
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  podManagementPolicy: Parallel
+  serviceName: kx-keycloak-headless
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: keycloak
+      app.kubernetes.io/component: keycloak
+      app.kubernetes.io/part-of: keycloak
+  template:
+    metadata:
+      annotations:
+        checksum/configmap-env-vars: cfc17cb5a4ac37dc959446d450028cebb637221ff8bf663e97f726e5b88a7484
+        checksum/secrets: 8e82d3f2d3e57133a4a5f09dff95969368b34e4ee5f06c143ccb40d0888981ec
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: keycloak
+        app.kubernetes.io/version: 26.3.3
+        helm.sh/chart: keycloak-25.2.0
+        app.kubernetes.io/component: keycloak
+        app.kubernetes.io/part-of: keycloak
+    spec:
+      serviceAccountName: kx-keycloak
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: keycloak
+                    app.kubernetes.io/component: keycloak
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      enableServiceLinks: true
+      initContainers:
+        - name: prepare-write-dirs
+          image: docker.io/bitnami/keycloak:26.3.3-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              . /opt/bitnami/scripts/liblog.sh
+        
+              info "Copying writable dirs to empty dir"
+              # In order to not break the application functionality we need to make some
+              # directories writable, so we need to copy it to an empty dir volume
+              cp -r --preserve=mode,timestamps /opt/bitnami/keycloak/lib/quarkus /emptydir/app-quarkus-dir
+              cp -r --preserve=mode,timestamps /opt/bitnami/keycloak/data /emptydir/app-data-dir
+              cp -r --preserve=mode,timestamps /opt/bitnami/keycloak/providers /emptydir/app-providers-dir
+              cp -r --preserve=mode,timestamps /opt/bitnami/keycloak/themes /emptydir/app-themes-dir
+              info "Copy operation completed"
+          volumeMounts:
+           - name: empty-dir
+             mountPath: /emptydir
+      containers:
+        - name: keycloak
+          image: docker.io/bitnami/keycloak:26.3.3-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: KUBERNETES_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+          envFrom:
+            - configMapRef:
+                name: kx-keycloak-env-vars
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: https
+              containerPort: 8443
+              protocol: TCP
+            - name: discovery
+              containerPort: 7800
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 120
+            periodSeconds: 1
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: https
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              path: /realms/master
+              port: https
+              scheme: HTTPS
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /bitnami/keycloak
+              subPath: app-volume-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/keycloak/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/keycloak/lib/quarkus
+              subPath: app-quarkus-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/keycloak/data
+              subPath: app-data-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/keycloak/providers
+              subPath: app-providers-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/keycloak/themes
+              subPath: app-themes-dir
+            - name: keycloak-secrets
+              mountPath: /opt/bitnami/keycloak/secrets
+            - name: certificates
+              mountPath: /opt/bitnami/keycloak/certs
+              readOnly: true
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: keycloak-secrets
+          projected:
+            sources:
+              - secret:
+                  name: kx-keycloak
+              - secret:
+                  name: kx-postgresql
+                  items:
+                    - key: password
+                      path: db-password
+        - name: certificates
+          secret:
+            secretName: kx-keycloak-crt
+            defaultMode: 420

@@ -1,0 +1,227 @@
+---
+# Source: schema-registry/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-schema-registry
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: schema-registry
+    app.kubernetes.io/version: 8.0.0
+    helm.sh/chart: schema-registry-26.0.5
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: schema-registry
+
+---
+# Source: schema-registry/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-schema-registry
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: schema-registry
+    app.kubernetes.io/version: 8.0.0
+    helm.sh/chart: schema-registry-26.0.5
+automountServiceAccountToken: false
+
+---
+# Source: schema-registry/templates/headless-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-schema-registry-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: schema-registry
+    app.kubernetes.io/version: 8.0.0
+    helm.sh/chart: schema-registry-26.0.5
+spec:
+  type: ClusterIP
+  clusterIP: None
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: schema-registry
+
+---
+# Source: schema-registry/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-schema-registry
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: schema-registry
+    app.kubernetes.io/version: 8.0.0
+    helm.sh/chart: schema-registry-26.0.5
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 8081
+      targetPort: http
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: schema-registry
+
+---
+# Source: schema-registry/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: "kx-schema-registry"
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: schema-registry
+    app.kubernetes.io/version: 8.0.0
+    helm.sh/chart: schema-registry-26.0.5
+spec:
+  replicas: 1
+  podManagementPolicy: "OrderedReady"
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: schema-registry
+  serviceName: kx-schema-registry-headless
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: schema-registry
+        app.kubernetes.io/version: 8.0.0
+        helm.sh/chart: schema-registry-26.0.5
+    spec:
+      
+      serviceAccountName: kx-schema-registry
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: schema-registry
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      containers:
+        - name: schema-registry
+          image: docker.io/bitnami/schema-registry:8.0.0-debian-12-r4
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /bin/bash
+            - -ec
+            - |
+              if [[ -f "/certs/ssl.keystore.jks" ]]; then
+                  mkdir -p /opt/bitnami/schema-registry/certs
+                  [[ -f "/opt/bitnami/schema-registry/certs/ssl.keystore.jks" ]] || cp "/certs/ssl.keystore.jks" "/opt/bitnami/schema-registry/certs/ssl.keystore.jks"
+              fi
+              if [[ -f "/certs/ssl.truststore.jks" ]]; then
+                  [[ -f "/opt/bitnami/schema-registry/certs/ssl.truststore.jks" ]] || cp "/certs/ssl.truststore.jks" "/opt/bitnami/schema-registry/certs/ssl.truststore.jks"
+              fi
+              exec /opt/bitnami/scripts/schema-registry/entrypoint.sh /opt/bitnami/scripts/schema-registry/run.sh
+          env:
+            - name: MY_POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: SCHEMA_REGISTRY_DEBUG
+              value: "false"
+            - name: SCHEMA_REGISTRY_LISTENERS
+              value: "http://0.0.0.0:8081"
+            - name: SCHEMA_REGISTRY_AVRO_COMPATIBILY_LEVEL
+              value: "backward"
+            - name: SCHEMA_REGISTRY_ADVERTISED_HOSTNAME
+              value: "$(MY_POD_NAME).kx-schema-registry-headless.kx.svc.cluster.local"
+            - name: SCHEMA_REGISTRY_KAFKA_BROKERS
+              value: "PLAINTEXT://localhost:9092"
+          ports:
+            - name: http
+              containerPort: 8081
+              protocol: TCP
+          livenessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            successThreshold: 1
+            timeoutSeconds: 1
+            tcpSocket:
+              port: http
+          readinessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              port: http
+              path: /
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/schema-registry/etc
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/schema-registry/logs
+              subPath: app-logs-dir
+      volumes:
+        - name: empty-dir
+          emptyDir: {}

@@ -1,0 +1,132 @@
+# Demo app "shop" -- INTENTIONALLY MISCONFIGURED, for a local lab cluster only.
+# The risk only appears when files are read together:
+#   NodePort Service -> storefront pod -> mounts storefront-sa token -> RoleBinding -> Role that reads Secrets
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: storefront-sa
+  namespace: shop
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ci-deployer
+  namespace: shop
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: shop
+type: Opaque
+stringData:
+  username: shop_app
+  password: lab-only-not-a-real-password
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: storefront
+  namespace: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: storefront
+  template:
+    metadata:
+      labels:
+        app: storefront
+    spec:
+      serviceAccountName: storefront-sa        # token is mounted by default
+      containers:
+      - name: web
+        image: nginxinc/nginx-unprivileged:1.27-alpine
+        ports:
+        - containerPort: 8080
+        env:
+        - name: DB_PASSWORD                     # hard-coded secret in the manifest
+          value: lab-only-not-a-real-password
+        resources:
+          limits: {cpu: 200m, memory: 128Mi}
+          requests: {cpu: 50m, memory: 64Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: storefront
+  namespace: shop
+spec:
+  type: NodePort                                # reachable from outside the cluster
+  selector:
+    app: storefront
+  ports:
+  - port: 80
+    targetPort: 8080
+    nodePort: 30080
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: secret-reader
+  namespace: shop
+rules:
+- apiGroups: [""]
+  resources: ["secrets"]
+  verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: storefront-reads-secrets
+  namespace: shop
+subjects:
+- kind: ServiceAccount
+  name: storefront-sa
+  namespace: shop
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: secret-reader
+---
+# Looks dangerous on its own, but NO workload uses ci-deployer -> context-aware tool rates it LOW
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: pod-creator
+  namespace: shop
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["create", "get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ci-deployer-creates-pods
+  namespace: shop
+subjects:
+- kind: ServiceAccount
+  name: ci-deployer
+  namespace: shop
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: pod-creator
+---
+# Old Service whose selector matches no pod: any pod with this label would receive its traffic
+apiVersion: v1
+kind: Service
+metadata:
+  name: legacy-billing
+  namespace: shop
+spec:
+  selector:
+    app: billing
+  ports:
+  - port: 80

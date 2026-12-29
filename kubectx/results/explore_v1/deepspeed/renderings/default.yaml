@@ -1,0 +1,823 @@
+---
+# Source: deepspeed/templates/client/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-deepspeed-client
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: client
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: deepspeed
+      app.kubernetes.io/part-of: deepspeed
+      app.kubernetes.io/component: client
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    # By default, the client is not setting any port
+
+---
+# Source: deepspeed/templates/worker/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-deepspeed-worker
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: worker
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: deepspeed
+      app.kubernetes.io/part-of: deepspeed
+      app.kubernetes.io/component: worker
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    # Allow complete connection from other worker pods (we cannot predict the ports the application creates)
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kx
+              app.kubernetes.io/name: deepspeed
+              app.kubernetes.io/part-of: deepspeed
+              app.kubernetes.io/component: worker 
+    - ports:
+        - port: 2222
+      from:
+
+---
+# Source: deepspeed/templates/client/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-deepspeed-client
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: client
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: deepspeed
+      app.kubernetes.io/part-of: deepspeed
+      app.kubernetes.io/component: client
+
+---
+# Source: deepspeed/templates/worker/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-deepspeed-worker
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: worker
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: deepspeed
+      app.kubernetes.io/part-of: deepspeed
+      app.kubernetes.io/component: worker
+
+---
+# Source: deepspeed/templates/client/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-deepspeed-client
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: client
+automountServiceAccountToken: false
+
+---
+# Source: deepspeed/templates/worker/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-deepspeed-worker
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: worker
+automountServiceAccountToken: false
+
+---
+# Source: deepspeed/templates/ssh-keys-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-deepspeed-ssh-key
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: client
+data:
+  id_rsa: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlKS0FJQkFBS0NBZ0VBeDlYTFFhYU9PM00wSnJEYlFoNVJnd1lMMWtqS2tLY1J0R1JxWVNVVHZMb1VKOC85ClZHVDNmaHpSdmU1amJMMEQ1SHRXK1JxM1ZLMys0bEJnbW80VDU2ZHpUeW1QMmwrU3dQTEI5QjRNMmNmckxweU0KbFlpanZRRE0vTk5ZaHhxSWozNnVsQXp4OWgxNWdtRTNpS2dvRUU1dTZmZUx4RWJxOWRtYkhLd0dpM3ZuaGhxZwoxMkFvMCs5MVRScVkvSmFpdU9KdE9xWG1SV1RMWHFuWTRNdW9OZDRsNDcwVGVJK2loZzNWSm11SXhqYWVQcVBmCk8vWDVycCt4K3dMTCtKekJhOWZTNmNFbVJtL2g1ZzBXM0dmWit1bCtYWE0wUGp1UjM1NGh4T0tVbEsxQTZqMDIKS2x3Qm5FR0QwWFVDcGw5SXAyNFpqUEZ0QUtCWnNLNytNc1hseUZKK25kazBFVmQ2bGhPeHYrSklOeU5Dd2s3MApxNDFCNE1ScmY5cTRMa05lV3N0TGRTMC83R0IrSjBBcnYySWF3Nkp2NWpNK1hRd3Q2R3BtM2FSMXZpMjdyK2U1CnNLdURzWHRXOEhmcUJ1dk5kWk1UQkFJU2NyOVczeWtBdTVxVndEdlR2Q3g5V2FuKzhwRml1aFd2RCsxMWNqYjEKZERRL2hmZTdSRG9OWFlUOTdnaWI2dmhFcEd2WWRCSk54RUpVK2xkQWZSV1VIRnNDS3RMQjRCaGxiZFByWDM5Vwo1aDFFb2x5UWMwVHJDcDJBUXpQVytheHBzenJNQ0Z0anN3U0tuNVQvTEUwQytrejJEMFhDMTBJRWN6THhQT2F6Cnk0YjR3aElZTXlqZ3IyUHA4MWQ3aW9ibkRycTJ3VStTRWJzTFZiWldNWE5RZ05ITTY2NEdGQy9CUXZFQ0F3RUEKQVFLQ0FnQUpkSjlLZXZRTjhoU01wQityMEQxeElxOGFzNVVLSlMyY1NJZ1VFcW9OYXd5YkdhZFYvL1VKL1prYgpFSldaeHBQUmt0aDVydjd2dmMvcXEzejJzelJUNk1OM0FuTnhGTWFmNUp5eXpWMDBUTlplL1Q5VnNBSjNaZnROCkZ6OEFIWXhLcGViaTBIMytkRVNVbTc4QjgxcjU4b3dpKy9pY0QvTDhNUkM2MlpUeHNxb3cyVCsxRVRLOVhINUQKYUxmR2MrWTlNMUdSemRuSWZNMTJyRGk3NGtjU1RYR2poZ1hPMVpVT0hNZHlLdkpzMXBiRVJnTEJGcEY2NXNtSQpKQWk4dWNZWk1Ud2tuV1FQUHlvRU5haFlRMzIzOXFacEM1TjBRbU5Ubm1yZ293dit3UGZxWFgwYm9nRGRnT2dZCjJCMkkrOGMzVE9sZWx1bmVkcmZudVZBRDNRTlRVcnlKM3liVHY3bzQ1THZXQWlCNTZlbFZQTkRKT0JaL1QyVHYKc2VyakZpOEF3Ui9FT3FXeWErTHowMkl5RnhBVnlMT2JFRmVrclNNVkpjUURHYWtnNitwWjZXOE1XMjZ1WVE4SApTQ1JWeEx5Wlh2RlltckJQR0N0TEViYWtndlJqOFZJbWVoZlo1UElQZk95RUVZVDNvWG83cVcvUmxyTlM0UlJGCkhjMHRLeldyclNFTlluaEJTTlVSbU5ZcE9obXVCVjVhNEhienVVRUVDTWdWZGVYVTd5MzBNK0xXWHB2aFdoM1UKSFF3dVErYi9veHRYcnZZeWNaSlVTYUVXcWlQN0FyMVlYQzNKNjlMSnRVTXpLV0NsVnJnWWJmMUw5NXhTUFZ2aAoxeEJQeWZ1OWM0SFQyRERqb2tjZVNuNWQ3OFhQNlV3Zkh0U1RTSFRRdE5yS01MZE0xUUtDQVFFQStFaHUya01xCjFHZWdwUlg0MCtBNUx4OVBOVnhsK216clJCR3BiU25YWVM0eXlYejVoNTBHVFVaM1ZtQTgvaVVQVnZzZW1TK1YKSDNKQTVKUFZHSXFnOEdCcnN0QWZJbERHZ0pkMnJBWm1lc2lRbXNkRzQzYjVmTmNjWjQ2Y3R0U09oNVljQ3ZnOQphK3dzZnVza040Yzkza0hXamVHaUxDQktxMFFEdi95eGF1RCttNDk0djRnMDRBajFFUmpyNUpLMmVFbG5MWG9xCmFwZFNYc3NGS1VLNm9rT2ZLK1RmenRxT291QnF0TFZMaXZOT3R0NENPZXRZa2JnQ2h5bG5hYnJVQ0U2VVJuanoKSzZabW9ValdlVWsvMjN6cEZKaXVaQ2xCczgyVkt5N29Ed1JIQlZNMjZ6YURXZmxyb3pkWnNnTG1vVzhwdGZacAo2MGtGNUhTZWw1Wkdud0tDQVFFQXpndmRuNGlQZEV5YzJ2RVR3SVNOWm9tNHcyZ09yNEJrRE5abmZNZkw4SFpxCk5IT2srUEIrYSs2bWpwSXRnT3Y1dllOK1lYTXFROFBOd2Y0NFgxSUMwWm5iVEZ4ckc4L0pQSUtGMWRQSW82MUwKdEhXMnJXN1VjVVp5MThKWU55UnV2RDJrWjFWbEo0b3hqd3B6SEJGdm5rZG8xWjN1WXkreDBDQ04wdk9kbjRpWQpXUmZMMVFwakVzSFcyWm00ajdZenhOalp2Vm85TmgxTnNraG1DZ1ltY0QyT0pYV2l5cmhYYTM1N1ovdGEyRlFICjRUSGRGbCtITFJuUUxCM2ZXNFdtTFByM2YwMnNNQWVndHBCQjlFREwzdzRIM1REVVA1a2NWdG4vUG55Z1FseUQKMlZ1bGF1d1VrYUhNRm5icXRrQ0RvT2xPcUZOa3FlbVhPU1BvRGhqY2J3S0NBUUFuWUlXRVJFYlVyU0xEUy9yTQp6N0VDRWpzandXWERFK2MwUW9EV2VWNVpZVlJZdEdOMjZLYUpOdlhTVXkwWk9aTjNQaGlhUHZ1dG94YzdxVjZRCnA5dmlnOGhROGNVZVVpVkpXN3hNaUM5VXBkNlpUYVdtaWNZRDBMSUdrbzIwU1gzWmJ5cy9haU9EckU5YVNielMKdWJaTU83RGxpN1dHdmhCWm5VM2k4eGJJVnFyS3pUUmZYQ0RXcjFUK3d5OFdiMVpWT1g4TnJXUnd4MU1mQ1ovbAo3VmxnUnMxRnp1VFlENzJ6ZzFncEZOL0lSOUppR2svTUU5RldPeExia090L3owdTFqWkRpcEdnY3NpVnd5dmFKCkFkOEkxb1M0NllZdkNJUU5HanZnUDI0Nmcza29GUXlPdlhTVG5vVTl1NWVVTGZXYUFPRmlwSlFqNXM3eWJyU0EKWWlzTkFvSUJBUUMrLzlMV1F0R3dIaUM4K0FLMlVHbC9KcVZtUmp4dXhaWjVLL3JNZWF6NzM5ajlmRUh1SFlragpaaHR4UitIMGcwcURPYlJhZzFZbmNRZDRENytUNU1NR0p4aFpSY1pvQm9wbGxCeWFKWEwwL3Z5UmNSa0ExaDhLClRpTEJETCtYaGljOFNldnZlZ0tGejUyM0dobXdhQjFPM0tVNmQrYjJmTXpZd0lTWGl3cVBTeURtWFordWdhMXIKUXRKMTdnQmUvNmduamxqeEpRaGU5SFVFa2dZOHZveTlPT0plcVJoWjBONEFvRU9uRlNLV0svY044cG9lVmpsSgpQb2R4amROeDFJZEJaUGN1UkFNY2xzV00xbGE5STUrWXlqblIrYVNXdThqQVhkNDB2M1FUY0EwczNMNlBTZjZiCkxSK3hwMVJWMDZIdzlMVGNaa21IRkNrQlo5NkJ5dHZ6QW9JQkFCejRWV2owc05wZmdUd3BWOVpMU0pLOHpjZ20KeTFKNnB6YzVkbkxuT2s3cFp5TitGMHV6Rm9zMlpyOWJGMk5ncitOUFl1OTVLRG8wSzdYSVpMUHQyN2ZFa29FZQpBbDA2YXJIOTd5K0w1UVlGZFRZYlJ4ZkpnbWs0T25xY0ZudjhOaHZ2N2FjNXo5TlZlUXBHZ1hHdWRsdXgxVjNBCk1INExBWHU5REtsdkJOUHEzVFMvNGpGeEZQRDA2NUo4TlZ3ZGlJaGc3Y0ViR3g5WVdhNzgwR1NXKzVzSTlwRTAKRE1YM01aU0owLzNvTlU2aWJDdnlPTUEvVjlXV3Uza0o3cStwbEpnY1E2NzlWbHU5U3oxanBYa1FqUTliVmNSeApROUhhOFNqdzR5Wks1UmxyOWtxL2V3bDZpY2lqNUJPNW5NTFIrV3dmaUpqWnlJZkdGSFN6bnE3Uk9lND0KLS0tLS1FTkQgUlNBIFBSSVZBVEUgS0VZLS0tLS0K
+
+---
+# Source: deepspeed/templates/client/hostfile-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-deepspeed-hosts
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: client
+data:
+  hostfile: |
+    
+    kx-deepspeed-worker-0.kx-deepspeed-worker-headless slots=1
+    kx-deepspeed-worker-1.kx-deepspeed-worker-headless slots=1
+    kx-deepspeed-worker-2.kx-deepspeed-worker-headless slots=1
+    
+
+---
+# Source: deepspeed/templates/client/ssh-client-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-deepspeed-ssh-client
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+data:
+  deepspeed_ssh_client.conf: |
+    
+    Host kx-deepspeed-worker-0.kx-deepspeed-worker-headless
+      Port 2222
+      IdentityFile /bitnami/ssh/client-private-key/id_rsa
+      StrictHostKeyChecking no
+    Host kx-deepspeed-worker-1.kx-deepspeed-worker-headless
+      Port 2222
+      IdentityFile /bitnami/ssh/client-private-key/id_rsa
+      StrictHostKeyChecking no
+    Host kx-deepspeed-worker-2.kx-deepspeed-worker-headless
+      Port 2222
+      IdentityFile /bitnami/ssh/client-private-key/id_rsa
+      StrictHostKeyChecking no
+    
+
+---
+# Source: deepspeed/templates/worker/ssh-server-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-deepspeed-ssh-server
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+data:
+  deepspeed_ssh_server.conf: |
+    Port 2222
+    PasswordAuthentication no
+    UsePAM no
+    PermitUserEnvironment yes
+    
+
+---
+# Source: deepspeed/templates/worker/worker-headless-svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-deepspeed-worker-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: worker
+spec:
+  type: ClusterIP
+  clusterIP: None
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: worker
+
+---
+# Source: deepspeed/templates/client/client-dep-job.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-deepspeed-client
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: client
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: deepspeed
+      app.kubernetes.io/part-of: deepspeed
+      app.kubernetes.io/component: client
+  strategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/hostfile: bedd9cc73ce9f0ae0fa35b058073e36a666e76d69f2ceae94def961ceb3e4608
+        checksum/ssh-private-key: c5da4875f5d46acc796d9a5d1d2d74a2f70514c1f496677ceb2bd8e7e687cc0a
+        checksum/ssh-client-conf: 2cdad2ddc63e9d91bba8c47585804ea28a32f06672a3fec05178bd06ba896216
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: deepspeed
+        app.kubernetes.io/version: 0.17.5
+        helm.sh/chart: deepspeed-2.3.50
+        app.kubernetes.io/part-of: deepspeed
+        app.kubernetes.io/component: client
+    spec:
+      
+      serviceAccountName: kx-deepspeed-client
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: deepspeed
+                    app.kubernetes.io/component: client
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: ssh-client-configure
+          image: docker.io/bitnami/deepspeed:0.17.5-debian-12-r0
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              #!/bin/bash
+              # HACK: Depending on the OS, the ssh version may not have support for
+              # /etc/ssh/ssh_config.d. Therefore, we need to copy the ssh_config
+              # to a volume and perform modifications to include the configuration
+              # from the ConfigMap, as it will not be read
+              [[ -f "/opt/bitnami/scripts/deepspeed/entrypoint.sh" ]] && source "/opt/bitnami/scripts/deepspeed/entrypoint.sh"
+              cp /etc/ssh/ssh_config /bitnami/ssh/ssh-config
+              if [[ ! -d /etc/ssh/ssh_config.d ]]; then
+                # Older version of ssh, add the include directive
+                echo "Modifying ssh_config with include directive"
+                echo "Include /etc/ssh/ssh_config.d/*.conf" >> /bitnami/ssh/ssh-config/ssh_config
+              fi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /bitnami/ssh/ssh-config
+              subPath: ssh-conf-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+        - name: wait-for-workers
+          image: docker.io/bitnami/deepspeed:0.17.5-debian-12-r0
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              #!/bin/bash
+              worker_hosts=(
+                kx-deepspeed-worker-0.kx-deepspeed-worker-headless
+                kx-deepspeed-worker-1.kx-deepspeed-worker-headless
+                kx-deepspeed-worker-2.kx-deepspeed-worker-headless
+              )
+        
+              check_worker() {
+                  local -r worker_host="${1:-?missing host}"
+                  if ssh "$worker_host" "echo OK"; then
+                     return 0
+                  else
+                     return 1
+                  fi
+              }
+        
+              [[ -f "/opt/bitnami/scripts/deepspeed/entrypoint.sh" ]] && source "/opt/bitnami/scripts/deepspeed/entrypoint.sh"
+        
+              for host in "${worker_hosts[@]}"; do
+                  echo "Checking connection to $host"
+                  if retry_while "check_worker $host"; then
+                      echo "Connected to $host"
+                  else
+                      echo "Error connecting to $host"
+                      exit 1
+                  fi
+              done
+        
+              echo "Connection success"
+              exit 0
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: ssh-client-config
+              mountPath: /etc/ssh/ssh_config.d/deepspeed_ssh_client.conf
+              subPath: deepspeed_ssh_client.conf
+            - name: empty-dir
+              mountPath: /etc/ssh/ssh_config
+              subPath: ssh-conf-dir/ssh_config
+            - name: ssh-client-private-key
+              mountPath: /bitnami/ssh/client-private-key
+            - name: empty-dir
+              mountPath: /home/deepspeed/.ssh
+              subPath: app-ssh-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+      containers:
+        - name: deepspeed
+          image: docker.io/bitnami/deepspeed:0.17.5-debian-12-r0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              #!/bin/bash
+              [[ -f "/opt/bitnami/scripts/deepspeed/entrypoint.sh" ]] && source "/opt/bitnami/scripts/deepspeed/entrypoint.sh"
+              sleep infinity
+          env:
+            - name: HOME
+              value: /home/deepspeed
+          envFrom:
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 1536Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 1024Mi
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 60
+            exec:
+              command:
+                - bash
+                - -c
+                - |
+                  [[ -f "/opt/bitnami/scripts/deepspeed/entrypoint.sh" ]] && source "/opt/bitnami/scripts/deepspeed/entrypoint.sh"
+                  deepspeed --help
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 90
+            exec:
+              command:
+                - bash
+                - -c
+                - |
+                  [[ -f "/opt/bitnami/scripts/deepspeed/entrypoint.sh" ]] && source "/opt/bitnami/scripts/deepspeed/entrypoint.sh"
+                  python -c "import deepspeed; print(deepspeed.__version__)"
+          volumeMounts:
+            - name: source
+              mountPath: /app
+            - name: empty-dir
+              mountPath: /etc/ssh/ssh_config
+              subPath: ssh-conf-dir/ssh_config
+            - name: ssh-client-config
+              mountPath: /etc/ssh/ssh_config.d
+            - name: hostfile
+              mountPath: /job
+            - name: empty-dir
+              mountPath: /home/deepspeed/.local
+              subPath: app-local-dir
+            - name: empty-dir
+              mountPath: /home/deepspeed/.ssh
+              subPath: app-ssh-dir
+            - name: ssh-client-private-key
+              mountPath: /bitnami/ssh/client-private-key
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /home/deepspeed/.cache
+              subPath: app-cache-dir
+            - name: data
+              mountPath: /bitnami/deepspeed/data
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        # SSH client settings for connecting to the worker nodes
+        - name: ssh-client-config
+          configMap:
+            name: kx-deepspeed-ssh-client
+        - name: ssh-client-private-key
+          secret:
+            secretName: kx-deepspeed-ssh-key
+        # Source code of the application
+        - name: source
+          emptyDir: {}
+        # hostfile for connecting to the worker nodes
+        - name: hostfile
+          configMap:
+            name: kx-deepspeed-hosts
+        # These folders are necessary for building and pip install operations
+        # Optional data folder in case the application requires storing data
+        - name: data
+          emptyDir: {}
+        # Temporary folders: /tmp and .ssh
+
+---
+# Source: deepspeed/templates/worker/worker-statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-deepspeed-worker
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: deepspeed
+    app.kubernetes.io/version: 0.17.5
+    helm.sh/chart: deepspeed-2.3.50
+    app.kubernetes.io/part-of: deepspeed
+    app.kubernetes.io/component: worker
+spec:
+  replicas: 3
+  podManagementPolicy: "Parallel"
+  serviceName: kx-deepspeed-worker-headless
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: deepspeed
+      app.kubernetes.io/part-of: deepspeed
+      app.kubernetes.io/component: worker
+  updateStrategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/ssh-private-key: 0a65a4dac945a5143bf430c00b0c3ac2037dfa3076059f671e72f531e63c7c3d
+        checksum/ssh-server-conf: ca3adc093ce67bbb17c5ac3e40d53949f1b3e731ebbfbba6264f78b484204b6f
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: deepspeed
+        app.kubernetes.io/version: 0.17.5
+        helm.sh/chart: deepspeed-2.3.50
+        app.kubernetes.io/part-of: deepspeed
+        app.kubernetes.io/component: worker
+    spec:
+      serviceAccountName: kx-deepspeed-worker
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: deepspeed
+                    app.kubernetes.io/component: worker
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: ssh-server-configure
+          image: docker.io/bitnami/deepspeed:0.17.5-debian-12-r0
+          imagePullPolicy: "IfNotPresent"
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              #!/bin/bash
+              [[ -f "/opt/bitnami/scripts/deepspeed/entrypoint.sh" ]] && source "/opt/bitnami/scripts/deepspeed/entrypoint.sh"
+              echo "Obtaining public key and generating authorized_keys file"
+              mkdir -p /home/deepspeed/.ssh
+              ssh-keygen -y -f /bitnami/ssh/client-private-key/id_rsa > /home/deepspeed/.ssh/authorized_keys
+              # Create user environment file so the container env vars are included
+              echo "C_INCLUDE_PATH=$C_INCLUDE_PATH" >> /home/deepspeed/.ssh/environment
+              echo "CPLUS_INCLUDE_PATH=$CPLUS_INCLUDE_PATH" >> /home/deepspeed/.ssh/environment
+              echo "PATH=$PATH" >> /home/deepspeed/.ssh/environment
+              echo "LD_LIBRARY_PATH=$LD_LIBRARY_PATH" >> /home/deepspeed/.ssh/environment
+              echo "CFLAGS=$CFLAGS" >> /home/deepspeed/.ssh/environment
+              echo "CPPFLAGS=$CPPFLAGS" >> /home/deepspeed/.ssh/environment
+              echo "LDFLAGS=$LDFLAGS" >> /home/deepspeed/.ssh/environment
+              chmod 700 /home/deepspeed/.ssh
+              chmod 600 /home/deepspeed/.ssh/authorized_keys
+              ssh-keygen -A -f /bitnami/ssh/server-private-key/
+        
+              replace_in_file() {
+                  local filename="${1:?filename is required}"
+                  local match_regex="${2:?match regex is required}"
+                  local substitute_regex="${3:?substitute regex is required}"
+                  local posix_regex=${4:-true}
+        
+                  local result
+        
+                  # We should avoid using 'sed in-place' substitutions
+                  # 1) They are not compatible with files mounted from ConfigMap(s)
+                  # 2) We found incompatibility issues with Debian10 and "in-place" substitutions
+                  local -r del=$'\001' # Use a non-printable character as a 'sed' delimiter to avoid issues
+                  if [[ $posix_regex = true ]]; then
+                      result="$(sed -E "s${del}${match_regex}${del}${substitute_regex}${del}g" "$filename")"
+                  else
+                      result="$(sed "s${del}${match_regex}${del}${substitute_regex}${del}g" "$filename")"
+                  fi
+                  echo "$result" > "$filename"
+              }
+        
+              # HACK: Depending on the OS, the ssh version may not have support for
+              # /etc/ssh/sshd_config.d. Therefore, we need to copy the sshd_config
+              # to a volume and perform modifications to include the configuration
+              # from the ConfigMap. The sshd_config file does not allow the
+              # Include directive, so we need to append the configuration
+              cp /etc/ssh/sshd_config /bitnami/ssh/sshd-config
+              if [[ ! -d /etc/ssh/sshd_config.d ]]; then
+                # Older version of ssh, merge the contents
+                while read -r line; do
+                  read -a entry <<< $line
+                  key="${entry[0]}"
+                  value="${entry[1]}"
+                  if grep -q "${entry[0]}" /bitnami/ssh/sshd-config/sshd_config; then
+                    echo "Replacing ${entry[*]} in sshd_config file"
+                    replace_in_file /bitnami/ssh/sshd-config/sshd_config "^[#]*${entry[0]}.*" "${entry[*]}"
+                  else
+                    echo "Adding ${entry[*]} in sshd_config file"
+                    echo "${entry[*]}" >> /bitnami/ssh/sshd-config/sshd_config
+                  fi
+                done < /bitnami/ssh/server-configmap/*.conf
+              fi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: ssh-client-private-key
+              mountPath: /bitnami/ssh/client-private-key
+            # ssh-keygen -A forces /etc/ssh in the prefix path
+            - name: empty-dir
+              mountPath: /bitnami/ssh/server-private-key/etc/ssh
+              subPath: app-worker-private-key-dir
+            - name: ssh-server-config
+              mountPath: /bitnami/ssh/server-configmap
+            - name: empty-dir
+              mountPath: /bitnami/ssh/sshd-config
+              subPath: sshd-conf-dir
+            - name: empty-dir
+              mountPath: /home
+              subPath: home-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+      containers:
+        - name: deepspeed
+          image: docker.io/bitnami/deepspeed:0.17.5-debian-12-r0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              #!/bin/bash
+              [[ -f "/opt/bitnami/scripts/deepspeed/entrypoint.sh" ]] && source "/opt/bitnami/scripts/deepspeed/entrypoint.sh"
+              ## sshd requires the absolute path
+              SSHD_PATH="$(command -v sshd)"
+              exec "$SSHD_PATH" -D -h "/bitnami/ssh/server-private-key/ssh_host_rsa_key" -e
+          ports:
+            - name: tcp-ssh
+              containerPort: 2222
+              protocol: TCP
+          env:
+            - name: HOME
+              value: /home/deepspeed
+          envFrom:
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 1536Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 1024Mi
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+            exec:
+              command:
+                - pgrep
+                - -f
+                - sshd
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: tcp-ssh
+          volumeMounts:
+            - name: ssh-server-config
+              mountPath: /etc/ssh/sshd_config.d
+            - name: empty-dir
+              mountPath: /etc/ssh/sshd_config
+              subPath: sshd-conf-dir/sshd_config
+            # As we are disabling host key verification from the client, we can
+            # auto-generate the worker private key
+            - name: empty-dir
+              mountPath: /bitnami/ssh/server-private-key
+              subPath: app-worker-private-key-dir
+            # We need to use /home because of the permission
+            # limitations of sshd
+            - name: empty-dir
+              mountPath: /home
+              subPath: home-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /run
+              subPath: run-dir
+            - name: empty-dir
+              mountPath: /home/deepspeed/.cache
+              subPath: app-cache-dir
+            - name: empty-dir
+              mountPath: /home/deepspeed/.local
+              subPath: app-local-dir
+            - name: source
+              mountPath: /app
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        # Depending on the application, the source needs to be in the worker host
+        - name: source
+          emptyDir: {}
+        # We need the client private key for generating the public key and updating the authorized_keys file
+        - name: ssh-client-private-key
+          secret:
+            secretName: kx-deepspeed-ssh-key
+        # SSH Server configuration
+        - name: ssh-server-config
+          configMap:
+            name: kx-deepspeed-ssh-server
+        - name: data
+          emptyDir: {}

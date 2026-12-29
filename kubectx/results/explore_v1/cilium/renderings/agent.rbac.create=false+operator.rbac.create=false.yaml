@@ -1,0 +1,1346 @@
+---
+# Source: cilium/templates/agent/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-cilium-agent
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: agent
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cilium
+      app.kubernetes.io/part-of: cilium
+      app.kubernetes.io/component: agent
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 4244
+
+---
+# Source: cilium/templates/operator/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-cilium-operator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: operator
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cilium
+      app.kubernetes.io/part-of: cilium
+      app.kubernetes.io/component: operator
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9234
+
+---
+# Source: cilium/templates/operator/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-cilium-operator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: operator
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cilium
+      app.kubernetes.io/part-of: cilium
+      app.kubernetes.io/component: operator
+
+---
+# Source: cilium/templates/agent/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-cilium-agent
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: agent
+automountServiceAccountToken: false
+
+---
+# Source: cilium/templates/operator/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-cilium-operator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: operator
+automountServiceAccountToken: false
+
+---
+# Source: cilium/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-cilium-hubble-peers-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: hubble-peers
+type: kubernetes.io/tls
+data:
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURFekNDQWZ1Z0F3SUJBZ0lRYmJVQjhYY3VwWUo2YzAzQ2lwdlRXakFOQmdrcWhraUc5dzBCQVFzRkFEQVUKTVJJd0VBWURWUVFERXdsamFXeHBkVzB0WTJFd0hoY05Nall4TVRFMk1Ea3dOakF3V2hjTk1qY3hNVEUyTURrdwpOakF3V2pBVU1SSXdFQVlEVlFRREV3bGphV3hwZFcwdFkyRXdnZ0VpTUEwR0NTcUdTSWIzRFFFQkFRVUFBNElCCkR3QXdnZ0VLQW9JQkFRRFlOcTBzSjc0b3pBS25lTDBaT2RyRU9QVTZQMno5Q3BhOFRRNFBXbEVkM0JYWXV3ZlkKVnN2VnUyRFQzQU16NjVtbFZSMy91djBhVnZVNXdpcGRQR2hlZnNYM0NHUEFuNTlyNFJPTVZPSEt2b0hBdlZnWgp0YnpFUERabC9NSVpPYmgwMnovZXlGTnNiRlUxSWVvVnE3bk5nYk1rMFZNeGxOd1F0MUp6MkRxRU9ZaTFjdVB0CnArcVFvdTdJWGlwNFVBRmUrTFZtQ1pHbDFYb1hycXM1TUFnMzJSQ05SRVhFMHI5Q1l1NHZHRWNoZUJkUEhDaGIKakI2bXFTZDJTWHZMbFZUTXhFNXZSbVRMRXVFSG9HRU5maGVUVHVhZmJPV2FTQzhIdlNpTWFhWnovakpzNE1TZQpPM1V6U3FJRGhLdkpjOVJqQWxmVXVvSkRqTVEyN1dtaVdGSWhBZ01CQUFHallUQmZNQTRHQTFVZER3RUIvd1FFCkF3SUNwREFkQmdOVkhTVUVGakFVQmdnckJnRUZCUWNEQVFZSUt3WUJCUVVIQXdJd0R3WURWUjBUQVFIL0JBVXcKQXdFQi96QWRCZ05WSFE0RUZnUVVKOGlPOEVzMG1HMGNCc2JjYWxGT0NqYVJPQmd3RFFZSktvWklodmNOQVFFTApCUUFEZ2dFQkFOR2toSzlHWlNHRG9YaG8wVjlHbzRiWXBvMUV6NVdxSFZScFU4NHF6SkxScXVXSG0rdDViUUo3ClVlQTFnV1BuN1p5bGR2d2gzQ2RTeWEzVTNrRjhyejZ6a2VTTTRpMmliOHl4dzJNRUI0RWwrbVQ1enhqdmFUeUIKeFJULzMzazdNMm1kcWE5bENmMDNzT3YxcktjSHgrNlV6M1RRVXQwU3MyMkZEbnE5N1RsWnFXTVhYcnVhUFpoWApKK0NHLzNjWVJPZUtyQ3JiL1VuNGN0UzlIRnhZMnR0TEJqYnhiOVg3TUJyUUtob1VrWTJJRERhRlhPOW5CTmROCnFGUm96SGwybStFeGJlUUZrcHJtSi9yWDU5L3Z1Uzc5WVZXM1h5NXhuK0x5QkpFQ3U5YmQzcXE1a1FTUmduS0IKZ29Pb1dDS2VmQ25BMi9YZ2tWVWg5U0luZnJFSTNOOD0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURzakNDQXBxZ0F3SUJBZ0lRZUJ4WlU4WWZibGRmR1U3NERQcWVCREFOQmdrcWhraUc5dzBCQVFzRkFEQVUKTVJJd0VBWURWUVFERXdsamFXeHBkVzB0WTJFd0hoY05Nall4TVRFMk1Ea3dOakF3V2hjTk1qY3hNVEUyTURrdwpOakF3V2pBcU1TZ3dKZ1lEVlFRRERCOHFMbVJsWm1GMWJIUXVhSFZpWW14bExXZHljR011WTJsc2FYVnRMbWx2Ck1JSUJJakFOQmdrcWhraUc5dzBCQVFFRkFBT0NBUThBTUlJQkNnS0NBUUVBdHFBN1NUSzZRbk1MVFBCNWZ3bTMKWTIwd3NaNFV1L2p1RlFSak90S0RuVktkMzZ4K3puUlRwVUxldDgyQ1FudjJBNVpld28wK21qWDAxLzhKM1VuYQoyZ1Y1N1g4UjRkd3BJS1o5dVhVQzhHWWlZTzQ2MjBTTUo3cnUyTEtPaUF2dWxOeis5TGswTnB4S2hzcXJuNTFTCkE0azFjREJma1AwVVQ2TmFoVVQ4bnFNem9MYmtyd2pVVFBISDhQc2xtT2t1MERrVUk5elJYSmovTWtuaXdqencKWTJtcng4ZVFRWEwyMWlOckpEdlJjSXg0VzNsNndUWFU2UEd3RksvS1NWL3RBemk0UTgyT1ArTEsxcmZ2aFdoWApHakFGRDZrZERVQllhSnFEWVlmbHBXUFVkQ3VHSms2eHhPUDhKVGRNU2RwTGJ3czk2VS8xcUVpZDYweFdiTGgzCndRSURBUUFCbzRIcE1JSG1NQTRHQTFVZER3RUIvd1FFQXdJRm9EQWRCZ05WSFNVRUZqQVVCZ2dyQmdFRkJRY0QKQVFZSUt3WUJCUVVIQXdJd0RBWURWUjBUQVFIL0JBSXdBREFmQmdOVkhTTUVHREFXZ0JRbnlJN3dTelNZYlJ3Rwp4dHhxVVU0S05wRTRHRENCaFFZRFZSMFJCSDR3ZklJZktpNWtaV1poZFd4MExtaDFZbUpzWlMxbmNuQmpMbU5wCmJHbDFiUzVwYjRJcmEzZ3RZMmxzYVhWdExXaDFZbUpzWlMxd1pXVnljeTVyZUM1emRtTXVZMngxYzNSbGNpNXMKYjJOaGJJSVdhM2d0WTJsc2FYVnRMV2gxWW1Kc1pTMXdaV1Z5YzRJSk1USTNMakF1TUM0eGdnbHNiMk5oYkdodgpjM1F3RFFZSktvWklodmNOQVFFTEJRQURnZ0VCQUJuZmVrODg5WGZ4Q3NoM3g0MXBySzBDNlpTeUlsbEZVNDlvCnpWL1dXUkxxaG54aHpYQm8vM0E1RGQ1bGJYUXlUMUNiRkU3Z0dRWVVwVFZDOG4yUTBYNzNWclllOHBIT3lrSzgKdXJCZ0hZUkhtZlBreHhuR3U0dmp3c1RaQWg2SlpKb3BxbUI3TmVjeGZFNW5CNG1FYmpWZXZtS3NXMkZOci9hTApGNXpNb2RpMHVaRzJNTXk5RUdzZXZlZW42RUorWnZUQnNZb3FROUdhVUxkajhRSXIyaE9FZHRCbU4vbEpoQk5kCm85WTlYS2N5em1DQlZuWW42NEc0R3B4RVVhbWxaN2xoNmVpL0NvT2l4T0VyV0hSbDVRL1NjYmlqanFkeXA2dm8KQzVmWUJ3K1ZMd0tobHdXWWdUbFR0MzdWdlFjTWxPT2ZoWWlsSGwvUVg3YUZTaXdmbmxJPQotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBdHFBN1NUSzZRbk1MVFBCNWZ3bTNZMjB3c1o0VXUvanVGUVJqT3RLRG5WS2QzNngrCnpuUlRwVUxldDgyQ1FudjJBNVpld28wK21qWDAxLzhKM1VuYTJnVjU3WDhSNGR3cElLWjl1WFVDOEdZaVlPNDYKMjBTTUo3cnUyTEtPaUF2dWxOeis5TGswTnB4S2hzcXJuNTFTQTRrMWNEQmZrUDBVVDZOYWhVVDhucU16b0xiawpyd2pVVFBISDhQc2xtT2t1MERrVUk5elJYSmovTWtuaXdqendZMm1yeDhlUVFYTDIxaU5ySkR2UmNJeDRXM2w2CndUWFU2UEd3RksvS1NWL3RBemk0UTgyT1ArTEsxcmZ2aFdoWEdqQUZENmtkRFVCWWFKcURZWWZscFdQVWRDdUcKSms2eHhPUDhKVGRNU2RwTGJ3czk2VS8xcUVpZDYweFdiTGgzd1FJREFRQUJBb0lCQUJ4WE9md1RzRGlzVm5PYgoyZTd2V0wzeTdaeVN3S1drYlh0bUpwUUpUcExLaGJvaFd4TVBsYTk1ZE10UjlzWDUxaEFieWh3bnJvVzE4VEl0Ck5QV3ZYQlFtSEw3UXo3dEhpWkVKNVV3emhCVHB5ZjlWZzdLNnJObGtOcmxRTkYyWkpHN2JsaXZ2Z0gwbnZKKzEKc2ZQZmhuWmdBNktqdWN1V29BdjFJMllOSFBydEZlYk9JOHRYeCt6OUUxSXBBMnpxZUpBZ0ExbGdOVjI1NXFWTApFVDllNlBhVXJrNTJGKzFCZG00clo2VTVWYVNROUhHbmpyQy9acml4R2ZkbkZWYVNLMlVHVlNoNUhIRUpMSk9tCjQyTDlSdmczSkZYdmZNMnhMaXlrWFRMZnB3OUplTEFSVXB0WE9oVUVQc21PeTdvR1RNRTE1MStkQVVNYjliTmkKTzM0UzJGVUNnWUVBd2xMYXYrVCtNQkVMRGVXZHVGZ3lsRE9aR1JnWUVlLzZwNHl5YjNJOFBhRWE1aEJaMFlZaAp4VU9EcUJTeE5EcXZqeUlPRDZ3alNIQnNQSlRSMlhCUFpsaFdyMjdEc2o3d1RERUtuRlFmdjcxTXJsdUJiOUNsCnFpSk1xSGVlTWpFYXVNVnRxWEUxbTNlL0Vtd0x3TERJWEhlL1VDT3Y0MUUySW5RTDdPYnBKWWNDZ1lFQThKYnEKREY2TjR0VVJmQ0pMd2pMN0ZUYmdhbDVkMWwrc2ZOWXdEdm91ZkJtUmtCa2lKNGNSa1pHQS83dVdZNk5LNENXMQo0Z2l4dkpabFNGT1V3ZnEyMFFzdG9LYzhvY2RtRHFvbmV1WW41UlJLbGU2VTkreDN2eFhKR3lERHlWQVRjWlFYCjZwR0czWFZpZ09wS0tjVXJYdEJ1c1Q5TlRhWXI1S3hLQTVKSlNuY0NnWUVBd0RRZmRhcFQyTXNpdWU0aFlGS3MKUkhYOHVodGd3MjB2NlVWNndFeW5WUFhpbXlnVkR1Nnl2R0NZK2tqdE5SSE96NjRKWm1zR3d3R2ZyUlF0cy9vbwpMcnkxa1BQbjBJZjhPZ0JQMUd4SXN1ZlR6cWxuajJjNlZOdDBJeldkWFZ2QWFIMnVoK2dYODl3dk8xTnZGSHBHCjAxOEY5WWcyMG9wakZ4VGRMc2IrV0VVQ2dZQUY0bnNaRUZzQ0dGb1VJamFlS21jUHpzYlFjenh5V09hOEt2VUQKK01TWVRudkwvWUZqWEI5bTR4czNwaHY0bGU3bjZxUTNRaVV1eXJMeGdQSGJpTWxkOVpzSkdlNFd1dXpaSVBwVQpQRHJ2bEg1NmlscGtjZ2sveUVXaC96d3F1V1d3V29IM1A5WC9wclpoRnRuM2laWVUvSjRvZ2JiZlZsZ3VnTFJTCndBcEE0d0tCZ0cray9tS0NZOS9KdFVkVUFiMDNIRlFGSEdxT292UDJyYXpOZmZqTWc3akg2bHI0NThSd2pwNk0KZG5tVnE4d2JUcGNHZkRzTTZNUEl0RzhrTVVtUWpDczRvcU45Z1F1R1NsVXhaMXoxOUQwSzlDMkVVUGxZeXNrdwowUm12cHN3b3k2RkRBQmlUL1p1cFlIOFhJM1hRZldRU2wySUFIVFoyVVZGaVcvKys4cmJWCi0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+
+---
+# Source: cilium/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-cilium-hubble-relay-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: hubble-relay
+type: kubernetes.io/tls
+data:
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURFekNDQWZ1Z0F3SUJBZ0lRYmJVQjhYY3VwWUo2YzAzQ2lwdlRXakFOQmdrcWhraUc5dzBCQVFzRkFEQVUKTVJJd0VBWURWUVFERXdsamFXeHBkVzB0WTJFd0hoY05Nall4TVRFMk1Ea3dOakF3V2hjTk1qY3hNVEUyTURrdwpOakF3V2pBVU1SSXdFQVlEVlFRREV3bGphV3hwZFcwdFkyRXdnZ0VpTUEwR0NTcUdTSWIzRFFFQkFRVUFBNElCCkR3QXdnZ0VLQW9JQkFRRFlOcTBzSjc0b3pBS25lTDBaT2RyRU9QVTZQMno5Q3BhOFRRNFBXbEVkM0JYWXV3ZlkKVnN2VnUyRFQzQU16NjVtbFZSMy91djBhVnZVNXdpcGRQR2hlZnNYM0NHUEFuNTlyNFJPTVZPSEt2b0hBdlZnWgp0YnpFUERabC9NSVpPYmgwMnovZXlGTnNiRlUxSWVvVnE3bk5nYk1rMFZNeGxOd1F0MUp6MkRxRU9ZaTFjdVB0CnArcVFvdTdJWGlwNFVBRmUrTFZtQ1pHbDFYb1hycXM1TUFnMzJSQ05SRVhFMHI5Q1l1NHZHRWNoZUJkUEhDaGIKakI2bXFTZDJTWHZMbFZUTXhFNXZSbVRMRXVFSG9HRU5maGVUVHVhZmJPV2FTQzhIdlNpTWFhWnovakpzNE1TZQpPM1V6U3FJRGhLdkpjOVJqQWxmVXVvSkRqTVEyN1dtaVdGSWhBZ01CQUFHallUQmZNQTRHQTFVZER3RUIvd1FFCkF3SUNwREFkQmdOVkhTVUVGakFVQmdnckJnRUZCUWNEQVFZSUt3WUJCUVVIQXdJd0R3WURWUjBUQVFIL0JBVXcKQXdFQi96QWRCZ05WSFE0RUZnUVVKOGlPOEVzMG1HMGNCc2JjYWxGT0NqYVJPQmd3RFFZSktvWklodmNOQVFFTApCUUFEZ2dFQkFOR2toSzlHWlNHRG9YaG8wVjlHbzRiWXBvMUV6NVdxSFZScFU4NHF6SkxScXVXSG0rdDViUUo3ClVlQTFnV1BuN1p5bGR2d2gzQ2RTeWEzVTNrRjhyejZ6a2VTTTRpMmliOHl4dzJNRUI0RWwrbVQ1enhqdmFUeUIKeFJULzMzazdNMm1kcWE5bENmMDNzT3YxcktjSHgrNlV6M1RRVXQwU3MyMkZEbnE5N1RsWnFXTVhYcnVhUFpoWApKK0NHLzNjWVJPZUtyQ3JiL1VuNGN0UzlIRnhZMnR0TEJqYnhiOVg3TUJyUUtob1VrWTJJRERhRlhPOW5CTmROCnFGUm96SGwybStFeGJlUUZrcHJtSi9yWDU5L3Z1Uzc5WVZXM1h5NXhuK0x5QkpFQ3U5YmQzcXE1a1FTUmduS0IKZ29Pb1dDS2VmQ25BMi9YZ2tWVWg5U0luZnJFSTNOOD0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURwRENDQW95Z0F3SUJBZ0lSQUtBalJma3A2cHFaQXBxblNLTGhxdTB3RFFZSktvWklodmNOQVFFTEJRQXcKRkRFU01CQUdBMVVFQXhNSlkybHNhWFZ0TFdOaE1CNFhEVEkyTVRFeE5qQTVNRFl3TUZvWERUSTNNVEV4TmpBNQpNRFl3TUZvd0l6RWhNQjhHQTFVRUF3d1lLaTVvZFdKaWJHVXRjbVZzWVhrdVkybHNhWFZ0TG1sdk1JSUJJakFOCkJna3Foa2lHOXcwQkFRRUZBQU9DQVE4QU1JSUJDZ0tDQVFFQTVaWkdZdWUyOGJQeGVKL05vZUdVUTRXeHg1ZloKdUtZQysxWWZxNWF6U3JxUG9wTmIzYisxVmZrQ0FucTN1V1J1UklDVXVYdWQ0ZjBpbWI4eXV0YlRReXJzMG9vTQprSFVFQnprY05adysrQXM5UFVXTWNqVGROL0xFcUs0ckR1K3RCNHhhNnZ5d1ZMU2Z3cm5Xak12eWY4US9oUWl6Ck5uMTNzVkx2cXorbGRxc2J6MzEwU1ZvdDZFMm41Tk5ySEhDRmtEZVhnb2dUQW9NYk4yaTZGTXJhT1U0R1V5b0kKeDkrZ0JheFJHZDFPOGtuNWRpNlU1TURKQWh6Q1A4Wnp0TUVpb3Z6K2VBcW5BUVlKUjZxWkhqWVVXT05RcDhjRgpqNGQ5SGxhVGdEUnV6MDJmMTdIWFByTnQ2NGNWNUVWaXAvemZJTVRtMUNyK01QWHlUNWRRYjJzU1dRSURBUUFCCm80SGhNSUhlTUE0R0ExVWREd0VCL3dRRUF3SUZvREFkQmdOVkhTVUVGakFVQmdnckJnRUZCUWNEQVFZSUt3WUIKQlFVSEF3SXdEQVlEVlIwVEFRSC9CQUl3QURBZkJnTlZIU01FR0RBV2dCUW55STd3U3pTWWJSd0d4dHhxVVU0SwpOcEU0R0RCK0JnTlZIUkVFZHpCMWdoZ3FMbWgxWW1Kc1pTMXlaV3hoZVM1amFXeHBkVzB1YVcrQ0sydDRMV05wCmJHbDFiUzFvZFdKaWJHVXRjbVZzWVhrdWEzZ3VjM1pqTG1Oc2RYTjBaWEl1Ykc5allXeUNGbXQ0TFdOcGJHbDEKYlMxb2RXSmliR1V0Y21Wc1lYbUNDVEV5Tnk0d0xqQXVNWUlKYkc5allXeG9iM04wTUEwR0NTcUdTSWIzRFFFQgpDd1VBQTRJQkFRQ2I0QXhZdTJiV0d1SHYzaXZHMXBmZ3VnU1BjdzBOL1hTcjVVcCs0KzdjTU4wdWJkWURINi9lCmpHMUNUME5BOENIV3NNdEJuR2JEMWtLNk9FWFZNZG1CMWZnZU16SGcyRE5uK0VEeUl0dzk4cDF3VVR5YllWWjcKUjB2YVlDcmdYLytKekZzbUVwN3lHQzJyR0pIbGdONzZQS0FpUGJVeUY3dENnTnBqZitWSXNGcittU1hib0N3QgprV2ozUDFtKzJZajRaSzBzL05MaGROZEFqZ1FwMmlHTGx0cVVBL01ZM1ROdG1IZG9PUE1MRVFjV29vNkVTNmk0CnBNdGZvSS9CY2FHMmp1MmRXYzByVHlYK1Fxbyt3cC8vclpGeXNpRHViaDVEZmQrdkNwR1YxbzM2cFhPY2hVSloKVGszWk5QRk8wSnFhR2VvRWsxTVh2YnFGa3NiMjZERUIKLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBNVpaR1l1ZTI4YlB4ZUovTm9lR1VRNFd4eDVmWnVLWUMrMVlmcTVhelNycVBvcE5iCjNiKzFWZmtDQW5xM3VXUnVSSUNVdVh1ZDRmMGltYjh5dXRiVFF5cnMwb29Na0hVRUJ6a2NOWncrK0FzOVBVV00KY2pUZE4vTEVxSzRyRHUrdEI0eGE2dnl3VkxTZndybldqTXZ5ZjhRL2hRaXpObjEzc1ZMdnF6K2xkcXNiejMxMApTVm90NkUybjVOTnJISENGa0RlWGdvZ1RBb01iTjJpNkZNcmFPVTRHVXlvSXg5K2dCYXhSR2QxTzhrbjVkaTZVCjVNREpBaHpDUDhaenRNRWlvdnorZUFxbkFRWUpSNnFaSGpZVVdPTlFwOGNGajRkOUhsYVRnRFJ1ejAyZjE3SFgKUHJOdDY0Y1Y1RVZpcC96ZklNVG0xQ3IrTVBYeVQ1ZFFiMnNTV1FJREFRQUJBb0lCQUJhdWpMQk9IcytDUWpqegpPMmc0SzdoVlhRV2xzRHpZZnpMcTJmWWtkL3pLQnZ3VGZZcWdNS29ZWlEvRVQvZTJQd1B3TUJhakZTdGVkdGRQCkFiNnp1cFlkaDRnYXNMaHFMSEVLUGduak1JQVE4WWFSZUc2bFg3V2NwbWFEem4wMThKZVkrNDBtVkhBSjZENjAKc3NoTGlJbXNPY1QxakdtMXU1TFQ2VzhNWlZjZWRlOEdFSHB6M05CMVhHWmpsamdlalA5U2t1TGlYdzJaNm5WQQpFbUtFZ1V5NGFHTWZxcjBKVkY2WUhUZDJ6UzVmVmI5Rmx3NjdZN1hsMUNUcWwxY3V0RzFMcTlneU45VS9va2d3Ci9zSHFOSTRWL2lRa2tBcDQwS1QwUVNGU2VkL1dkTjFPSTRLVkRjelpkRDBhdERuNm5Ic3ZPTmU4Q3FWcm80Y0kKOG5nSFNJRUNnWUVBODJwUTQ0cTk2YmFxWnVaeGM0aXhVN2o2YUtSSC9xeUVTck5QYlV2VmRQbGdwYmhySEFhaApOUFV5OGVabUwrTjBvOXlCVUlGY1hMVUhrbk9ERWRvbzcxcHdPL2lQMlhBT0pKYXZNRjBkblVwRjh4Z0xqcFFuCjNkZnNqcEdkTTZFVlltTFhyVUFGNjU1UVRscSszYjlBcExFR2luYnRSaHV1eUxjRExnakpGYWNDZ1lFQThYVHYKMm9lY25KYjdUK3cvaEp3MFBPUG9pUjN2M3Z4dy8vN1ZHTTdOTGIzYlFFNkRWUTU1TWp5dmhXTEF2a1lDVEdDQQo4Y1FXRjdDbzBwYkFYZnp3VHRya1ZSemVINEwzWW52c1g1SlpYbnFXSWxPOHhvVHZOWUZEMGxBVkdmdGkzSVJXCmpBVzRQNWNuamJXanh5WWxNdE9vRDFUUzdGSmt3SyswQmE3L2wvOENnWUVBdS9sVU1nUEltUjE1QmpIYlZ1OHUKa1lyOXhhVm4rNkhhSDUzTkxvZ3JkVVBIZ1BLanRHYmlRdlUvdkZMQ2d5VFJ4R0RhZEFNU0FuM0NOVFNDK1Z4UgoxRlV3NnY4T2gwbmpnaG5qZkNQTVpOVWdvNVBrQ04wYzFGS1UyWnhWbTdNL3dsUzJYWkpkZ0JFbnp2cUEvdGxjCjRGSGN6VHorQ3ZBQnovcVV1QTRNeTIwQ2dZQlRZZmFTbU5KVW9TOFlZcFZzemlTY0FuaURJWHQ4bmVESUJ0REEKU0dwQ3FaWFZsMGR6VUJRNmJRcVFIWkpDSXhzWUZSdHlZaXplOFhyYmZvUGY4VUZyZWR2d0tJL3NnZVc4ZE44awpBZjRxeWxxZWNCeDQwZDlwc3NJaEZ0YXlxa1Z4c2FIUnFRZi9yY3RTL0s4YVR1bjVxMjRXSFV6Wm4zcDdzREdTCjVPUVBNUUtCZ0d3WkE3TXFVNlMwQS9aTHJPdFF4bWxJNlM1OUxwbFNKbjFLaDl4SFJyZkhQYTE0dkFZS3BHZ28KOEVwOTlSSlNGa00wTEQrN0ZQYzQ1S3ViNXJWK24zUUk1NlNTM25aMm80S01oSG1oaCtRUmZPN25UUjJzZllUawpOUnU3Sm5XbVhENXh4bE5BVHhUWkN5L0RsN2V0NzFONEVpYll4YXRuYzNDYndPTENxMzhxCi0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+
+---
+# Source: cilium/templates/tls-secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-cilium-hubble-relay-client-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+type: kubernetes.io/tls
+data:
+  ca.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURFekNDQWZ1Z0F3SUJBZ0lRYmJVQjhYY3VwWUo2YzAzQ2lwdlRXakFOQmdrcWhraUc5dzBCQVFzRkFEQVUKTVJJd0VBWURWUVFERXdsamFXeHBkVzB0WTJFd0hoY05Nall4TVRFMk1Ea3dOakF3V2hjTk1qY3hNVEUyTURrdwpOakF3V2pBVU1SSXdFQVlEVlFRREV3bGphV3hwZFcwdFkyRXdnZ0VpTUEwR0NTcUdTSWIzRFFFQkFRVUFBNElCCkR3QXdnZ0VLQW9JQkFRRFlOcTBzSjc0b3pBS25lTDBaT2RyRU9QVTZQMno5Q3BhOFRRNFBXbEVkM0JYWXV3ZlkKVnN2VnUyRFQzQU16NjVtbFZSMy91djBhVnZVNXdpcGRQR2hlZnNYM0NHUEFuNTlyNFJPTVZPSEt2b0hBdlZnWgp0YnpFUERabC9NSVpPYmgwMnovZXlGTnNiRlUxSWVvVnE3bk5nYk1rMFZNeGxOd1F0MUp6MkRxRU9ZaTFjdVB0CnArcVFvdTdJWGlwNFVBRmUrTFZtQ1pHbDFYb1hycXM1TUFnMzJSQ05SRVhFMHI5Q1l1NHZHRWNoZUJkUEhDaGIKakI2bXFTZDJTWHZMbFZUTXhFNXZSbVRMRXVFSG9HRU5maGVUVHVhZmJPV2FTQzhIdlNpTWFhWnovakpzNE1TZQpPM1V6U3FJRGhLdkpjOVJqQWxmVXVvSkRqTVEyN1dtaVdGSWhBZ01CQUFHallUQmZNQTRHQTFVZER3RUIvd1FFCkF3SUNwREFkQmdOVkhTVUVGakFVQmdnckJnRUZCUWNEQVFZSUt3WUJCUVVIQXdJd0R3WURWUjBUQVFIL0JBVXcKQXdFQi96QWRCZ05WSFE0RUZnUVVKOGlPOEVzMG1HMGNCc2JjYWxGT0NqYVJPQmd3RFFZSktvWklodmNOQVFFTApCUUFEZ2dFQkFOR2toSzlHWlNHRG9YaG8wVjlHbzRiWXBvMUV6NVdxSFZScFU4NHF6SkxScXVXSG0rdDViUUo3ClVlQTFnV1BuN1p5bGR2d2gzQ2RTeWEzVTNrRjhyejZ6a2VTTTRpMmliOHl4dzJNRUI0RWwrbVQ1enhqdmFUeUIKeFJULzMzazdNMm1kcWE5bENmMDNzT3YxcktjSHgrNlV6M1RRVXQwU3MyMkZEbnE5N1RsWnFXTVhYcnVhUFpoWApKK0NHLzNjWVJPZUtyQ3JiL1VuNGN0UzlIRnhZMnR0TEJqYnhiOVg3TUJyUUtob1VrWTJJRERhRlhPOW5CTmROCnFGUm96SGwybStFeGJlUUZrcHJtSi9yWDU5L3Z1Uzc5WVZXM1h5NXhuK0x5QkpFQ3U5YmQzcXE1a1FTUmduS0IKZ29Pb1dDS2VmQ25BMi9YZ2tWVWg5U0luZnJFSTNOOD0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURTRENDQWpDZ0F3SUJBZ0lRVkEvbEZ1RXMxc2N3TW14QUNTSjBkREFOQmdrcWhraUc5dzBCQVFzRkFEQVUKTVJJd0VBWURWUVFERXdsamFXeHBkVzB0WTJFd0hoY05Nall4TVRFMk1Ea3dOakF3V2hjTk1qY3hNVEUyTURrdwpOakF3V2pBak1TRXdId1lEVlFRRERCZ3FMbWgxWW1Kc1pTMXlaV3hoZVM1amFXeHBkVzB1YVc4d2dnRWlNQTBHCkNTcUdTSWIzRFFFQkFRVUFBNElCRHdBd2dnRUtBb0lCQVFEZ2xaS3U0N0FQalM1a09CY2F1dDBONU9FQ1dHNnYKaC8zb1hNRHFzdjdqbFlva21XcGFWc2NvKy9vd2c1dW92RHJydHBHSkxrQ2FWeWJmRGxpRjRoRTBoYjBDZkY4egprTlN3amZ5bWNWblVhY2VDb3FnNlNpdERncjQ3NEZMK1g1Z0o0QUIxbXpnc043R05FRVRuemNGajFsbzJOdGtCCkdpOEhVMFhTb3pIVHpVUXFyejVWRHZjTWxJWUh4eWpOOEd0dGNMWHFvNUNEOTVVeXNnbXpxaE1BV0c0ZFFmcHMKdE5EMWxOTEZuQ0Z3eS9yMU9MZWExWlk1U0VZM2FYelZYK2lzYi9Xb1IxMUNLTGlKZGZwbWdpczZ2RDF3OE9DTApObnN4V0U3THdTL1poVXJRTkt5YTF3L2JrUStxLys3TUMvVWZZSFRsa1FFNXYzMDlJNUZ3dWttQkFnTUJBQUdqCmdZWXdnWU13RGdZRFZSMFBBUUgvQkFRREFnV2dNQjBHQTFVZEpRUVdNQlFHQ0NzR0FRVUZCd01CQmdnckJnRUYKQlFjREFqQU1CZ05WSFJNQkFmOEVBakFBTUI4R0ExVWRJd1FZTUJhQUZDZklqdkJMTkpodEhBYkczR3BSVGdvMgprVGdZTUNNR0ExVWRFUVFjTUJxQ0dDb3VhSFZpWW14bExYSmxiR0Y1TG1OcGJHbDFiUzVwYnpBTkJna3Foa2lHCjl3MEJBUXNGQUFPQ0FRRUFmNW5VemQ4d3AxczN2TWNUL1YxUFlSaVluRTRjNThWdWpnWEw1U3BMemVxU1NiT3YKaE8wdmo3TjliSXBCNjJyaldYeHBCT3VlRXhIb0V5TmVqc1VlQkg5amt5YThqK2hvVkdJZ0c3M0MvUGVoSVFZQQpuWHFmUFFnYjdIcFlxZnhWbG56aVI3R2plaDFKeXpqSzFRcnNYT2RycXR3QmI1Q0RWaUI0ZkFHczF6d2ovKzc0CmtsR2Zwekl4Lzhqek5sOUV3VnZmSjRqdVBQTzZCcCtGbnlEV2J4RkdFK0U4Z0hJcldPTHVzSG1VREJud3JSc0IKb3JKb1hIQktRMk9XTk9vdlpvc09hLzRtN3puMGZ5cWpxVkRDWXpOVjh1dk4zTUF5VmdKZ0RrcTRDdCszaWNkQgpXTi9yWUg0Q1owUDhNdTBXQ0JXZlZjYmlWeWJmZWs3cGN3OTdlUT09Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb2dJQkFBS0NBUUVBNEpXU3J1T3dENDB1WkRnWEdycmREZVRoQWxodXI0Zjk2RnpBNnJMKzQ1V0tKSmxxCldsYkhLUHY2TUlPYnFMdzY2N2FSaVM1QW1sY20zdzVZaGVJUk5JVzlBbnhmTTVEVXNJMzhwbkZaMUduSGdxS28KT2tvclE0SytPK0JTL2wrWUNlQUFkWnM0TERleGpSQkU1ODNCWTlaYU5qYlpBUm92QjFORjBxTXgwODFFS3E4KwpWUTczREpTR0I4Y296ZkJyYlhDMTZxT1FnL2VWTXJJSnM2b1RBRmh1SFVINmJMVFE5WlRTeFp3aGNNdjY5VGkzCm10V1dPVWhHTjJsODFWL29yRy8xcUVkZFFpaTRpWFg2Wm9Jck9ydzljUERnaXpaN01WaE95OEV2MllWSzBEU3MKbXRjUDI1RVBxdi91ekF2MUgyQjA1WkVCT2I5OVBTT1JjTHBKZ1FJREFRQUJBb0lCQUZvYldQZG5iZy9IUnRvNQo4UGN1Q3h3VWZUemFLMHF0QnZBUUt1emZ0VW10aVhnR3Y3ZVFRcWNNZGtTNXdSM3hxN2hBRDJOWlZkMDI0MmN5ClU4MGZ0MlI1MWl4bHB6TEN4THN6dEs4NUltQUpzdDBVa3VlVU00aUtML1pKR2pOcU9rK1grc2MwNkZSQllqRGwKV3FnZ2t4dVIrSzd3MFo5U0dKVlpVVlhpV1U4UE4waTBxSzhZWEcrVWtZeXQ2M1pnNjQxN0N4bVJDOEl5Q0VJYwpTU0VCL1ZkY3hvSDVyUVk0NEJHWnJYVVMrcVdzR3VSOUZRcjRIZEtwNG1MNmRXaG85clhFcDJxK2RxMkdNc0lhCkFhV0N4UkU5VWxzQ3FYaE5Edkg5L0R6UHFVN3RibFYyRmZDRExHajM5bXRuNHhSZTc3emQzd3BJQjhYaWtnQk0KMHUxK0ZQc0NnWUVBNUJZSFJlL0dwUDVyV0VaNG50OHRYUGNrWU1sUlFLMytQa2FFYnhBVEhEWkRoNTU2MUw5egpJdWtKQUhzZUo2VDJmdktSOG1LM1JZOUd3Z3JLQVM5cEdCa2ROL0RBMU85SCtwSXJMWlQrOGZwMnNyeldBMWRJCllXYU5TSU9tWXNBQmpaNHFsZnZLN3IzNGMxRUc3SUhOQ3pCSmtPelFpdDc1T3NuSHArRCs3M2NDZ1lFQS9CSFYKVWpKbkFma3pFSEtjckRXMEc1UEpobi90c1hxOXVpc3dOTUZOYlBESDFsbkhvUTBCU0xHajBLRHB5S21qbWg0ZAoyWDVoZEtvbEk2N3hyZUwrcFdaRVUwZkp2RE9VQ1FNVzZRbWxSaXVrZExpNE5ldmY1TW9nZUI3UTJlV0lUWGp6Cmtmdk9DaUM0Kzg3aUNzcXpaSXlyR3dSUC9qSDZVRVJnR2ZjVC9NY0NnWUFtQkxYNXBsb0tMbzVlRElFV21rVEoKZGppT0dZQjlzNExwaG4rVXM2MDd5cCsrLzEraURyZDJYam10NXRmRDYrOWFnYnhxRnFKTjZlLzFjQzd6dTU5Ywo4UEs1M0Z1SUlzcHdyZVNjbUhWV2lGVTR2ZGsrZlZJSFNqektsWWNxZHE3TG1FMm82bXVOR0FWTjAzZS8vSExkCkpwTmNvTnl5Q1RDcDUvQnJ2MGsvU1FLQmdGMWM5WmcyVnZUaUtrbkRTY2gzTTdpcktvK0l2cTluK1BJRm9SdEoKSmJaZUVJYVNSbUNlZ29VOFZxS2xsekhkczEwWUhwSTZQenFJOHF5ZTFhRkVYSEZDeWJmVzlSK2lNd2lMZm1iZQpUYnNKMnlYb2JVSjdsVGdXcmFRUU5lY2ZIemNpdjRTb3NZNEt4TGx2elVXV0FwQVJraWExbUROY3E0d2paenoyCnlRNXRBb0dBR0Z0ZFhaL1dFVlBUODdTa29pL1M5cjcxWHBMOWU3ZnJFMkxIWmdmdEdpUDNJYitQRGZlMk16RXoKeWIzdEJ0aEN3VElDWkFBYXkwTXI5aUQ4TFlMQm83b1JubjlJcWhxekpEWm1iUHd6VjNhdDgvYVdWTjZWYUU3OApMRUJKWlNnM0NvTUxRVWlMQjNyeStXdWlaWkdjTE1mWElyZXU2U0IxT0VYaWU0QVQ0Q1U9Ci0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+
+
+---
+# Source: cilium/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-cilium
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+data:
+  agent-health-port: "9879"
+  agent-not-ready-taint-key: node.cilium.io/agent-not-ready
+  bpf-root: /sys/fs/bpf
+  certificates-directory: /certs
+  cgroup-root: /run/cilium/cgroupv2
+  clean-cilium-bpf-state: "false"
+  clean-cilium-state: "false"
+  cluster-id: "0"
+  cluster-name: default
+  cluster-pool-ipv4-cidr: 10.0.0.0/8
+  cluster-pool-ipv4-mask-size: "24"
+  cni-exclusive: "true"
+  cni-log-file: /opt/bitnami/cilium/var/run/cni.log
+  cni-uninstall: "false"
+  custom-cni-conf: "false"
+  debug: "false"
+  disable-endpoint-crd: "false"
+  disable-envoy-version-check: "true"
+  enable-endpoint-health-checking: "true"
+  enable-health-check-loadbalancer-ip: "false"
+  enable-health-check-nodeport: "false"
+  enable-health-checking: "true"
+  enable-hubble: "true"
+  enable-ipv4: "true"
+  enable-ipv6: "false"
+  enable-k8s-networkpolicy: "true"
+  enable-l7-proxy: "true"
+  enable-policy: default
+  enable-well-known-identities: "false"
+  external-envoy-proxy: "true"
+  hubble-disable-tls: "false"
+  hubble-export-file-max-backups: "5"
+  hubble-export-file-max-size-mb: "10"
+  hubble-listen-address: :4244
+  hubble-socket-path: /opt/bitnami/cilium/var/run/hubble.sock
+  hubble-tls-cert-file: /certs/hubble/tls.crt
+  hubble-tls-client-ca-files: /certs/hubble/ca.crt
+  hubble-tls-key-file: /certs/hubble/tls.key
+  identity-allocation-mode: crd
+  ipam: cluster-pool
+  lib-dir: /opt/bitnami/cilium/var/lib
+  monitor-aggregation: medium
+  monitor-aggregation-flags: all
+  monitor-aggregation-interval: 5s
+  operator-api-serve-addr: :9234
+  operator-pprof: "false"
+  pprof: "false"
+  preallocate-bpf-maps: "false"
+  procfs: /host/proc
+  remove-cilium-node-taints: "true"
+  routing-mode: tunnel
+  set-cilium-is-up-condition: "true"
+  set-cilium-node-taints: "true"
+  skip-crd-creation: "false"
+  socket-path: /opt/bitnami/cilium/var/run/cilium.sock
+  state-dir: /opt/bitnami/cilium/var/run
+  synchronize-k8s-nodes: "true"
+  tunnel-port: "8472"
+  tunnel-protocol: vxlan
+  write-cni-conf-when-ready: /host/etc/cni/net.d/05-cilium.conflist
+
+---
+# Source: cilium/templates/envoy/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-cilium-envoy
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: envoy
+data:
+  envoy.json: |-
+    {
+      "admin": {
+        "address": {
+          "pipe": {
+            "path": "/sockets/admin.sock"
+          }
+        }
+      },
+      "bootstrapExtensions": [
+        {
+          "name": "envoy.bootstrap.internal_listener",
+          "typed_config": {
+            "@type": "type.googleapis.com/envoy.extensions.bootstrap.internal_listener.v3.InternalListener"
+          }
+        }
+      ],
+      "dynamicResources": {
+        "cdsConfig": {
+          "apiConfigSource": {
+            "apiType": "GRPC",
+            "grpcServices": [
+              {
+                "envoyGrpc": {
+                  "clusterName": "xds-grpc-cilium"
+                }
+              }
+            ],
+            "setNodeOnFirstMessageOnly": true,
+            "transportApiVersion": "V3"
+          },
+          "resourceApiVersion": "V3"
+        },
+        "ldsConfig": {
+          "apiConfigSource": {
+            "apiType": "GRPC",
+            "grpcServices": [
+              {
+                "envoyGrpc": {
+                  "clusterName": "xds-grpc-cilium"
+                }
+              }
+            ],
+            "setNodeOnFirstMessageOnly": true,
+            "transportApiVersion": "V3"
+          },
+          "resourceApiVersion": "V3"
+        }
+      },
+      "layeredRuntime": {
+        "layers": [
+          {
+            "name": "static_layer_0",
+            "staticLayer": {
+              "overload": {
+                "global_downstream_max_connections": 50000
+              }
+            }
+          }
+        ]
+      },
+      "node": {
+        "cluster": "ingress-cluster",
+        "id": "host~127.0.0.1~no-id~localdomain"
+      },
+      "staticResources": {
+        "clusters": [
+          {
+            "cleanupInterval": "2.500s",
+            "connectTimeout": "2s",
+            "lbPolicy": "CLUSTER_PROVIDED",
+            "name": "ingress-cluster",
+            "type": "ORIGINAL_DST",
+            "typedExtensionProtocolOptions": {
+              "envoy.extensions.upstreams.http.v3.HttpProtocolOptions": {
+                "@type": "type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions",
+                "commonHttpProtocolOptions": {
+                  "idleTimeout": "60s",
+                  "maxConnectionDuration": "0s",
+                  "maxRequestsPerConnection": 0
+                },
+                "useDownstreamProtocolConfig": {}
+              }
+            }
+          },
+          {
+            "cleanupInterval": "2.500s",
+            "connectTimeout": "2s",
+            "lbPolicy": "CLUSTER_PROVIDED",
+            "name": "ingress-cluster-tls",
+            "transportSocket": {
+              "name": "cilium.tls_wrapper",
+              "typedConfig": {
+                "@type": "type.googleapis.com/cilium.UpstreamTlsWrapperContext"
+              }
+            },
+            "type": "ORIGINAL_DST",
+            "typedExtensionProtocolOptions": {
+              "envoy.extensions.upstreams.http.v3.HttpProtocolOptions": {
+                "@type": "type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions",
+                "commonHttpProtocolOptions": {
+                  "idleTimeout": "60s",
+                  "maxConnectionDuration": "0s",
+                  "maxRequestsPerConnection": 0
+                },
+                "upstreamHttpProtocolOptions": {},
+                "useDownstreamProtocolConfig": {}
+              }
+            }
+          },
+          {
+            "cleanupInterval": "2.500s",
+            "connectTimeout": "2s",
+            "lbPolicy": "CLUSTER_PROVIDED",
+            "name": "egress-cluster",
+            "type": "ORIGINAL_DST",
+            "typedExtensionProtocolOptions": {
+              "envoy.extensions.upstreams.http.v3.HttpProtocolOptions": {
+                "@type": "type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions",
+                "commonHttpProtocolOptions": {
+                  "idleTimeout": "60s",
+                  "maxConnectionDuration": "0s",
+                  "maxRequestsPerConnection": 0
+                },
+                "useDownstreamProtocolConfig": {}
+              }
+            }
+          },
+          {
+            "cleanupInterval": "2.500s",
+            "connectTimeout": "2s",
+            "lbPolicy": "CLUSTER_PROVIDED",
+            "name": "egress-cluster-tls",
+            "transportSocket": {
+              "name": "cilium.tls_wrapper",
+              "typedConfig": {
+                "@type": "type.googleapis.com/cilium.UpstreamTlsWrapperContext"
+              }
+            },
+            "type": "ORIGINAL_DST",
+            "typedExtensionProtocolOptions": {
+              "envoy.extensions.upstreams.http.v3.HttpProtocolOptions": {
+                "@type": "type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions",
+                "commonHttpProtocolOptions": {
+                  "idleTimeout": "60s",
+                  "maxConnectionDuration": "0s",
+                  "maxRequestsPerConnection": 0
+                },
+                "upstreamHttpProtocolOptions": {},
+                "useDownstreamProtocolConfig": {}
+              }
+            }
+          },
+          {
+            "connectTimeout": "2s",
+            "loadAssignment": {
+              "clusterName": "xds-grpc-cilium",
+              "endpoints": [
+                {
+                  "lbEndpoints": [
+                    {
+                      "endpoint": {
+                        "address": {
+                          "pipe": {
+                            "path": "/sockets/xds.sock"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "name": "xds-grpc-cilium",
+            "type": "STATIC",
+            "typedExtensionProtocolOptions": {
+              "envoy.extensions.upstreams.http.v3.HttpProtocolOptions": {
+                "@type": "type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions",
+                "explicitHttpConfig": {
+                  "http2ProtocolOptions": {}
+                }
+              }
+            }
+          },
+          {
+            "connectTimeout": "2s",
+            "loadAssignment": {
+              "clusterName": "/envoy-admin",
+              "endpoints": [
+                {
+                  "lbEndpoints": [
+                    {
+                      "endpoint": {
+                        "address": {
+                          "pipe": {
+                            "path": "/sockets/admin.sock"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "name": "/envoy-admin",
+            "type": "STATIC"
+          }
+        ],
+        "listeners": [
+          {
+            "address": {
+              "socket_address": {
+                "address": "127.0.0.1",
+                "port_value": 9878
+              }
+            },
+            "filter_chains": [
+              {
+                "filters": [
+                  {
+                    "name": "envoy.filters.network.http_connection_manager",
+                    "typed_config": {
+                      "@type": "type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager",
+                      "http_filters": [
+                        {
+                          "name": "envoy.filters.http.router",
+                          "typed_config": {
+                            "@type": "type.googleapis.com/envoy.extensions.filters.http.router.v3.Router"
+                          }
+                        }
+                      ],
+                      "route_config": {
+                        "virtual_hosts": [
+                          {
+                            "domains": [
+                              "*"
+                            ],
+                            "name": "health",
+                            "routes": [
+                              {
+                                "match": {
+                                  "prefix": "/healthz"
+                                },
+                                "name": "health",
+                                "route": {
+                                  "cluster": "/envoy-admin",
+                                  "prefix_rewrite": "/ready"
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      "stat_prefix": "envoy-health-listener",
+                      "stream_idle_timeout": "0s"
+                    }
+                  }
+                ]
+              }
+            ],
+            "name": "envoy-health-listener"
+          }
+        ]
+      }
+    }
+
+---
+# Source: cilium/templates/agent/hubble-peers-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-cilium-hubble-peers
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: hubble-peers
+spec:
+  # There's no reason to support LoadBalancer nor NodePort (and their associated customizations)
+  # given Hubble Peer service is only used for Hubble Relay to connect to Hubble Peer servers internally.
+  type: ClusterIP
+  internalTrafficPolicy: Cluster
+  ports:
+    - name: tcp-hubble-peer
+      port: 4244
+      targetPort: hubble-peer
+      protocol: TCP
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: agent
+
+---
+# Source: cilium/templates/agent/daemonset.yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kx-cilium-agent
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: agent
+spec:
+  updateStrategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cilium
+      app.kubernetes.io/part-of: cilium
+      app.kubernetes.io/component: agent
+  template:
+    metadata:
+      annotations:
+        checksum/config: c640a3c1b7468a68fadeb3954eb9be86052860965be7419fb93666d4c8ed1963
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: cilium
+        app.kubernetes.io/version: 1.18.1
+        helm.sh/chart: cilium-3.1.9
+        app.kubernetes.io/part-of: cilium
+        app.kubernetes.io/component: agent
+    spec:
+      
+      serviceAccountName: kx-cilium-agent
+      automountServiceAccountToken: true
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      restartPolicy: Always
+      nodeSelector:
+        kubernetes.io/os: linux
+      priorityClassName: "system-node-critical"
+      securityContext:
+        fsGroup: 0
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      terminationGracePeriodSeconds: 1
+      initContainers:
+        - name: prepare-write-dirs
+          image: docker.io/bitnami/cilium:1.18.1-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add: []
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - /bin/bash
+          args:
+            - -ec
+            - |
+              . /opt/bitnami/scripts/liblog.sh
+        
+              info "Copying writable dirs to empty dir"
+              # In order to not break the application functionality we need to make some
+              # directories writable, so we need to copy it to an empty dir volume
+              cp -r --preserve=mode /opt/bitnami/cilium/var/lib/bpf /emptydir/bpf-lib-dir
+              # We use the iptables-wrapper that dynamically adapts the iptables mode to use ("legacy" or "nft")
+              # This wrappers uses the "update-alternatives" command to switch between the iptables modes and
+              # therefore we need to ensure the directories used by this command are writable
+              # ref: https://www.man7.org/linux/man-pages/man1/update-alternatives.1.html#FILES
+              cp -r --preserve=mode /etc/alternatives /emptydir/alternatives-dir
+              if [ -d /var/lib/dpkg/alternatives ]; then
+                  cp -r --preserve=mode /var/lib/dpkg/alternatives /emptydir/alternatives-admin-dir
+              elif [ -d /var/lib/alternatives ]; then
+                  cp -r --preserve=mode /var/lib/alternatives /emptydir/alternatives-admin-dir
+              fi
+              info "Copy operation completed"
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /emptydir
+        - name: build-config
+          image: docker.io/bitnami/cilium:1.18.1-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add: []
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - cilium-dbg
+          args:
+            - build-config
+            - --dest
+            - /config
+            - --source
+            - config-map:kx/kx-cilium
+          env:
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: spec.nodeName
+            - name: CILIUM_K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /config
+              subPath: config-dir
+        - name: host-mount-cgroup2
+          image: docker.io/bitnami/cilium:1.18.1-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: true
+            privileged: true
+            readOnlyRootFilesystem: true
+            runAsGroup: 0
+            runAsNonRoot: false
+            runAsUser: 0
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          args:
+            - /opt/bitnami/scripts/cilium/mount-cgroup2.sh
+            - /host
+            - /run/cilium/cgroupv2
+          env:
+            - name: HOST_CNI_BIN_DIR
+              value: /opt/cni/bin
+          volumeMounts:
+            - name: host-cni-bin
+              mountPath: /host/opt/cni/bin
+            - name: host-proc
+              mountPath: /host/proc
+        - name: host-mount-bpf
+          image: docker.io/bitnami/cilium:1.18.1-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: true
+            privileged: true
+            readOnlyRootFilesystem: true
+            runAsGroup: 0
+            runAsNonRoot: false
+            runAsUser: 0
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              mount | grep "/sys/fs/bpf type bpf" || mount -t bpf bpf /sys/fs/bpf
+          volumeMounts:
+            - name: bpf-maps
+              mountPath: /sys/fs/bpf
+              mountPropagation: Bidirectional
+        - name: clean-state
+          image: docker.io/bitnami/cilium:1.18.1-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+              - NET_ADMIN
+              - SYS_ADMIN
+              - SYS_MODULE
+              - SYS_RESOURCE
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions:
+              level: s0
+              type: spc_t
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              if [[ "$CLEAN_CILIUM_BPF_STATE" = "true" ]]; then
+                  cilium-dbg post-uninstall-cleanup -f --bpf-state
+              fi
+              if [[ "$CLEAN_CILIUM_STATE" = "true" ]]; then
+                  cilium-dbg post-uninstall-cleanup -f --all-state
+              fi
+          env:
+            - name: CLEAN_CILIUM_STATE
+              valueFrom:
+                configMapKeyRef:
+                  name: kx-cilium
+                  key: clean-cilium-state
+                  optional: true
+            - name: CLEAN_CILIUM_BPF_STATE
+              valueFrom:
+                configMapKeyRef:
+                  name: kx-cilium
+                  key: clean-cilium-bpf-state
+                  optional: true
+            - name: WRITE_CNI_CONF_WHEN_READY
+              valueFrom:
+                configMapKeyRef:
+                  name: kx-cilium
+                  key: write-cni-conf-when-ready
+                  optional: true
+          volumeMounts:
+            - name: bpf-maps
+              mountPath: /sys/fs/bpf
+            - name: cilium-run
+              mountPath: /opt/bitnami/cilium/var/run
+            - name: host-cgroup-root
+              mountPath: /run/cilium/cgroupv2
+              mountPropagation: HostToContainer
+        - name: install-cni-plugin
+          image: docker.io/bitnami/cilium:1.18.1-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+              - NET_ADMIN
+              - SYS_ADMIN
+              - SYS_CHROOT
+              - SYS_MODULE
+              - SYS_PTRACE
+              - SYS_RESOURCE
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 0
+            runAsNonRoot: false
+            runAsUser: 0
+            seLinuxOptions:
+              level: s0
+              type: spc_t
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          args:
+            - /opt/bitnami/scripts/cilium/install-cni-plugin.sh
+            - /host
+          env:
+            - name: HOST_CNI_BIN_DIR
+              value: /opt/cni/bin
+          volumeMounts:
+            - name: host-cni-bin
+              mountPath: /host/opt/cni/bin
+      containers:
+        - name: cilium-agent
+          image: docker.io/bitnami/cilium:1.18.1-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+              - BPF
+              - CHOWN
+              - DAC_OVERRIDE
+              - FOWNER
+              - KILL
+              - NET_ADMIN
+              - NET_RAW
+              - IPC_LOCK
+              - PERFMON
+              - SETGID
+              - SETUID
+              - SYS_ADMIN
+              - SYS_MODULE
+              - SYS_RESOURCE
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 0
+            runAsNonRoot: false
+            runAsUser: 0
+            seLinuxOptions:
+              level: s0
+              type: spc_t
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - cilium-agent
+          args:
+            - --config-dir=/opt/bitnami/cilium/conf
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: spec.nodeName
+            - name: CILIUM_K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+            - name: GOMEMLIMIT
+              valueFrom:
+                resourceFieldRef:
+                  resource: limits.memory
+                  divisor: '1'
+            # Required for uninstalling the CNI plugin in lifecycle preStop hook
+            - name: HOST_CNI_BIN_DIR
+              value: /opt/cni/bin
+            - name: HOST_CNI_CONF_DIR
+              value: /etc/cni/net.d
+          resources:
+            limits:
+              cpu: 375m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+          ports:
+            - name: health
+              containerPort: 9879
+            - name: hubble-peer
+              containerPort: 4244
+          livenessProbe:
+            failureThreshold: 10
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              host: localhost
+              port: health
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              host: localhost
+              path: /healthz
+              port: health
+              scheme: HTTP
+              httpHeaders:
+                - name: "brief"
+                  value: "true"
+          lifecycle:
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /etc/alternatives
+              subPath: alternatives-dir
+            - name: empty-dir
+              mountPath: /var/lib/dpkg/alternatives
+              subPath: alternatives-admin-dir
+            - name: empty-dir
+              mountPath: /var/lib/alternatives
+              subPath: alternatives-admin-dir
+            - name: empty-dir
+              mountPath: /var/log
+              subPath: var-log-dir
+            - name: empty-dir
+              mountPath: /.config
+              subPath: gops-config-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/cilium/conf
+              subPath: config-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/cilium/var/lib/bpf
+              subPath: bpf-lib-dir
+            - name: cilium-run
+              mountPath: /opt/bitnami/cilium/var/run
+            - name: envoy-sockets
+              mountPath: /opt/bitnami/cilium/var/run/envoy/sockets
+            - name: host-cni-bin
+              mountPath: /host/opt/cni/bin
+            - name: host-cni-conf
+              mountPath: /host/etc/cni/net.d
+            - name: bpf-maps
+              mountPath: /sys/fs/bpf
+              mountPropagation: HostToContainer
+            - name: host-lib-modules
+              mountPath: /lib/modules
+              readOnly: true
+            - name: host-proc-sys-net
+              mountPath: /host/proc/sys/net
+            - name: host-proc-sys-kernel
+              mountPath: /host/proc/sys/kernel
+            - name: host-xtables-lock
+              mountPath: /run/xtables.lock
+            - name: hubble-peers-cert
+              readOnly: true
+              mountPath: /certs/hubble
+        - name: cilium-envoy
+          image: docker.io/bitnami/cilium-proxy:1.34.5-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+              - BPF
+              - NET_ADMIN
+              - PERFMON
+              - SYS_ADMIN
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 0
+            runAsNonRoot: false
+            runAsUser: 0
+            seLinuxOptions:
+              level: s0
+              type: spc_t
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - cilium-envoy-starter
+          args:
+            - -c
+            - /config/envoy.json
+            - --log-level
+            - info
+          env:
+            - name: ENVOY_POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            - name: CILIUM_K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+          resources:
+            limits:
+              cpu: 375m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+          ports:
+            - name: envoy-health
+              containerPort: 9878
+          livenessProbe:
+            failureThreshold: 10
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              host: "127.0.0.1"
+              port: envoy-health
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              host: "127.0.0.1"
+              path: /healthz
+              port: envoy-health
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: envoy-tmp-dir
+            - name: envoy-config
+              mountPath: /config
+              readOnly: true
+            - name: envoy-sockets
+              mountPath: /sockets
+            - name: bpf-maps
+              mountPath: /sys/fs/bpf
+              mountPropagation: HostToContainer
+        ## TODO: add support for "cilium-monitor" sidecar
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: cilium-run
+          hostPath:
+            path: /var/run/cilium
+            type: DirectoryOrCreate
+        - name: envoy-sockets
+          hostPath:
+            path: /var/run/cilium/envoy/sockets
+            type: DirectoryOrCreate
+        # To mount bpf fs on the host
+        - name: bpf-maps
+          hostPath:
+            path: /sys/fs/bpf
+            type: DirectoryOrCreate
+        # To install cilium CNI plugin in the host
+        - name: host-cni-bin
+          hostPath:
+            path: /opt/cni/bin
+            type: DirectoryOrCreate
+        # To install cilium CNI plugin configuration in the host
+        - name: host-cni-conf
+          hostPath:
+            path: /etc/cni/net.d
+            type: DirectoryOrCreate
+        # To mount cgroup2 filesystem on the host
+        - name: host-proc
+          hostPath:
+            path: /proc
+            type: Directory
+        - name: host-cgroup-root
+          hostPath:
+            path: /run/cilium/cgroupv2
+            type: DirectoryOrCreate
+        # To load host kernel modules
+        - name: host-lib-modules
+          hostPath:
+            path: /lib/modules
+        - name: host-proc-sys-net
+          hostPath:
+            path: /proc/sys/net
+            type: Directory
+        - name: host-proc-sys-kernel
+          hostPath:
+            path: /proc/sys/kernel
+            type: Directory
+        # To access iptables concurrently with other processes (e.g. kube-proxy)
+        - name: host-xtables-lock
+          hostPath:
+            path: /run/xtables.lock
+            type: FileOrCreate
+        - name: hubble-peers-cert
+          secret:
+            secretName: kx-cilium-hubble-peers-crt
+            items:
+              - key: ca.crt
+                path: ca.crt
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
+        - name: envoy-config
+          configMap:
+            name: kx-cilium-envoy
+       
+---
+# Source: cilium/templates/operator/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-cilium-operator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cilium
+    app.kubernetes.io/version: 1.18.1
+    helm.sh/chart: cilium-3.1.9
+    app.kubernetes.io/part-of: cilium
+    app.kubernetes.io/component: operator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cilium
+      app.kubernetes.io/part-of: cilium
+      app.kubernetes.io/component: operator
+  template:
+    metadata:
+      annotations:
+        checksum/config: c640a3c1b7468a68fadeb3954eb9be86052860965be7419fb93666d4c8ed1963
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: cilium
+        app.kubernetes.io/version: 1.18.1
+        helm.sh/chart: cilium-3.1.9
+        app.kubernetes.io/part-of: cilium
+        app.kubernetes.io/component: operator
+    spec:
+      
+      serviceAccountName: kx-cilium-operator
+      automountServiceAccountToken: true
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      restartPolicy: Always
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: cilium
+                    app.kubernetes.io/component: operator
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+      nodeSelector:
+        kubernetes.io/os: linux
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      terminationGracePeriodSeconds: 1
+      containers:
+        - name: cilium-operator
+          image: docker.io/bitnami/cilium-operator:1.18.1-debian-12-r0
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - cilium-operator-generic
+          args:
+            - --config-dir=/opt/bitnami/cilium-operator/conf
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: spec.nodeName
+            - name: CILIUM_K8S_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+          resources:
+            limits:
+              cpu: 375m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+          ports:
+            - name: api
+              containerPort: 9234
+          livenessProbe:
+            failureThreshold: 10
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: api
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /healthz
+              port: api
+              scheme: HTTP
+          lifecycle:
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /.config
+              subPath: gops-config-dir
+            - name: config
+              mountPath: /opt/bitnami/cilium-operator/conf
+              readOnly: true
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: kx-cilium

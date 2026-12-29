@@ -1,0 +1,258 @@
+---
+# Source: influxdb/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-influxdb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb
+    app.kubernetes.io/version: 3.4.1
+    helm.sh/chart: influxdb-7.1.20
+    app.kubernetes.io/part-of: influxdb
+    app.kubernetes.io/component: influxdb
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: influxdb
+      app.kubernetes.io/part-of: influxdb
+      app.kubernetes.io/component: influxdb
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    # Allow inbound connections
+    - ports:
+        - port: 8181
+          protocol: TCP
+
+---
+# Source: influxdb/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-influxdb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb
+    app.kubernetes.io/version: 3.4.1
+    helm.sh/chart: influxdb-7.1.20
+    app.kubernetes.io/part-of: influxdb
+    app.kubernetes.io/component: influxdb
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: influxdb
+      app.kubernetes.io/part-of: influxdb
+      app.kubernetes.io/component: influxdb
+
+---
+# Source: influxdb/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-influxdb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb
+    app.kubernetes.io/version: 3.4.1
+    helm.sh/chart: influxdb-7.1.20
+    app.kubernetes.io/part-of: influxdb
+    app.kubernetes.io/component: influxdb
+automountServiceAccountToken: false
+
+---
+# Source: influxdb/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-influxdb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb
+    app.kubernetes.io/version: 3.4.1
+    helm.sh/chart: influxdb-7.1.20
+    app.kubernetes.io/part-of: influxdb
+    app.kubernetes.io/component: influxdb
+  annotations:
+    prometheus.io/path: /metrics
+    prometheus.io/port: "8181"
+    prometheus.io/scrape: "true"
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - port: 8181
+      targetPort: http
+      protocol: TCP
+      name: http
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: influxdb
+    app.kubernetes.io/part-of: influxdb
+    app.kubernetes.io/component: influxdb
+
+---
+# Source: influxdb/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-influxdb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb
+    app.kubernetes.io/version: 3.4.1
+    helm.sh/chart: influxdb-7.1.20
+    app.kubernetes.io/part-of: influxdb
+    app.kubernetes.io/component: influxdb
+spec:
+  revisionHistoryLimit: 10
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: influxdb
+      app.kubernetes.io/part-of: influxdb
+      app.kubernetes.io/component: influxdb
+  template:
+    metadata:
+      annotations:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: influxdb
+        app.kubernetes.io/version: 3.4.1
+        helm.sh/chart: influxdb-7.1.20
+        app.kubernetes.io/part-of: influxdb
+        app.kubernetes.io/component: influxdb
+    spec:
+      
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: influxdb
+                    app.kubernetes.io/component: influxdb
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      priorityClassName: ""
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      serviceAccountName: kx-influxdb
+      initContainers:
+      containers:
+        - name: influxdb
+          image: docker.io/bitnami/influxdb:3.4.1-debian-12-r0
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: INFLUXDB_OBJECT_STORE
+              value: "memory"
+            - name: INFLUXDB_HTTP_PORT_NUMBER
+              value: "8181"
+            - name: INFLUXDB_HTTP_AUTH_ENABLED
+              value: "true"
+            - name: INFLUXDB_NODE_ID
+              value: "0"
+          ports:
+            - name: http
+              containerPort: 8181
+              protocol: TCP
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            tcpSocket:
+              port: http
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            tcpSocket:
+              port: http
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+---
+# Source: influxdb/templates/pvc.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: kx-influxdb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: influxdb
+    app.kubernetes.io/version: 3.4.1
+    helm.sh/chart: influxdb-7.1.20
+    app.kubernetes.io/part-of: influxdb
+    app.kubernetes.io/component: influxdb
+  annotations:
+    helm.sh/hook: pre-install
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "8Gi"
+  
+

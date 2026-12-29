@@ -1,0 +1,231 @@
+---
+# Source: cadvisor/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-cadvisor
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cadvisor
+    app.kubernetes.io/version: 0.53.0
+    helm.sh/chart: cadvisor-0.1.13
+    app.kubernetes.io/part-of: cadvisor
+    app.kubernetes.io/component: cadvisor
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cadvisor
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    # Allow inbound connections to cAdvisor
+    - ports:
+        - port: 8080
+      from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kx
+              app.kubernetes.io/name: cadvisor
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kx
+              app.kubernetes.io/name: cadvisor
+        - podSelector:
+            matchLabels:
+              kx-cadvisor-client: "true"
+
+---
+# Source: cadvisor/templates/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-cadvisor
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cadvisor
+    app.kubernetes.io/version: 0.53.0
+    helm.sh/chart: cadvisor-0.1.13
+    app.kubernetes.io/part-of: cadvisor
+    app.kubernetes.io/component: cadvisor
+automountServiceAccountToken: false
+
+---
+# Source: cadvisor/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-cadvisor
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cadvisor
+    app.kubernetes.io/version: 0.53.0
+    helm.sh/chart: cadvisor-0.1.13
+    app.kubernetes.io/part-of: cadvisor
+    app.kubernetes.io/component: cadvisor
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: cadvisor
+    app.kubernetes.io/part-of: cadvisor
+    app.kubernetes.io/component: cadvisor
+---
+# Source: cadvisor/templates/daemonset.yaml
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: kx-cadvisor
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: cadvisor
+    app.kubernetes.io/version: 0.53.0
+    helm.sh/chart: cadvisor-0.1.13
+    app.kubernetes.io/part-of: cadvisor
+    app.kubernetes.io/component: cadvisor
+  annotations:
+    seccomp.security.alpha.kubernetes.io/pod: docker/default
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: cadvisor
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: cadvisor
+        app.kubernetes.io/version: 0.53.0
+        helm.sh/chart: cadvisor-0.1.13
+        app.kubernetes.io/part-of: cadvisor
+        app.kubernetes.io/component: cadvisor
+      annotations:
+    spec:
+      
+      serviceAccountName: kx-cadvisor
+      securityContext:
+        fsGroup: 0
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: cadvisor
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      priorityClassName: ""
+      automountServiceAccountToken: false
+      containers:
+        - name: cadvisor
+          image: docker.io/bitnami/cadvisor:0.53.0-debian-12-r9
+          imagePullPolicy: "IfNotPresent"
+          args:
+            - -logtostderr
+            - -port=8080
+          securityContext:
+            allowPrivilegeEscalation: true
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 0
+            runAsNonRoot: false
+            runAsUser: 0
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: CADVISOR_HEALTHCHECK_URL
+              value: http://0.0.0.0:8080/healthz
+          envFrom:
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 1
+            successThreshold: 1
+            failureThreshold: 5
+          resources:
+            limits:
+              cpu: 750m
+              ephemeral-storage: 2Gi
+              memory: 768Mi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Mi
+              memory: 512Mi
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - mountPath: /rootfs
+              name: rootfs
+              readOnly: true
+            - mountPath: /var/run
+              name: var-run
+              readOnly: true
+            - mountPath: /sys
+              name: sys
+              readOnly: true
+            - mountPath: /var/lib/docker
+              name: docker
+              readOnly: true
+            - mountPath: /dev/disk
+              name: disk
+              readOnly: true
+      volumes:
+        - name: rootfs
+          hostPath:
+            path: /
+        - name: var-run
+          hostPath:
+            path: /var/run
+        - name: sys
+          hostPath:
+            path: /sys
+        - name: docker
+          hostPath:
+            path: /var/lib/docker
+        - name: disk
+          hostPath:
+            path: /dev/disk

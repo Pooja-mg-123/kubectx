@@ -1,0 +1,185 @@
+---
+# Source: prometheus-blackbox-exporter/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-prometheus-blackbox-exporter
+  namespace: kx
+  labels:
+    helm.sh/chart: prometheus-blackbox-exporter-11.21.3
+    app.kubernetes.io/name: prometheus-blackbox-exporter
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/version: "v0.29.1"
+    app.kubernetes.io/managed-by: Helm
+
+---
+# Source: prometheus-blackbox-exporter/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-prometheus-blackbox-exporter
+  namespace: kx
+  labels:
+    helm.sh/chart: prometheus-blackbox-exporter-11.21.3
+    app.kubernetes.io/name: prometheus-blackbox-exporter
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/version: "v0.29.1"
+    app.kubernetes.io/managed-by: Helm
+data:
+  blackbox.yaml: |
+    modules:
+      http_2xx:
+        http:
+          follow_redirects: true
+          preferred_ip_protocol: ip4
+          valid_http_versions:
+          - HTTP/1.1
+          - HTTP/2.0
+        prober: http
+        timeout: 5s
+
+---
+# Source: prometheus-blackbox-exporter/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-prometheus-blackbox-exporter
+  namespace: kx
+  labels:
+    helm.sh/chart: prometheus-blackbox-exporter-11.21.3
+    app.kubernetes.io/name: prometheus-blackbox-exporter
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/version: "v0.29.1"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  type: ClusterIP
+  ports:
+    - port: 9115
+      targetPort: http
+      protocol: TCP
+      name: http
+    
+    - port: 8080
+      targetPort: reloader-web
+      protocol: TCP
+      name: reloader-web
+  selector:
+    app.kubernetes.io/name: prometheus-blackbox-exporter
+    app.kubernetes.io/instance: kx
+
+---
+# Source: prometheus-blackbox-exporter/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-prometheus-blackbox-exporter
+  namespace: kx
+  labels:
+    helm.sh/chart: prometheus-blackbox-exporter-11.21.3
+    app.kubernetes.io/name: prometheus-blackbox-exporter
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/version: "v0.29.1"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/instance: kx
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: prometheus-blackbox-exporter-11.21.3
+        app.kubernetes.io/name: prometheus-blackbox-exporter
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/version: "v0.29.1"
+        app.kubernetes.io/managed-by: Helm
+    spec:
+      automountServiceAccountToken: false
+      serviceAccountName: kx-prometheus-blackbox-exporter
+      restartPolicy: Always
+      
+      containers:
+      
+      - name: config-reloader
+        image: quay.io/prometheus-operator/prometheus-config-reloader:v0.95.2
+        imagePullPolicy: IfNotPresent
+        args:
+          - --config-file=/config/blackbox.yaml
+          - --watch-interval=1m
+          - --reload-url=http://127.0.0.1:9115/-/reload
+          - --listen-address=:8080
+          - --log-format=logfmt
+          - --log-level=info
+        resources:
+          limits:
+            memory: 50Mi
+          requests:
+            cpu: 10m
+            memory: 20Mi
+        ports:
+          - name: reloader-web
+            containerPort: 8080
+            protocol: TCP
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: reloader-web
+            scheme: HTTP
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: reloader-web
+            scheme: HTTP
+        volumeMounts:
+          - mountPath: /config
+            name: config
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsGroup: 1000
+          runAsNonRoot: true
+          runAsUser: 1000
+      - name: blackbox-exporter
+        image: quay.io/prometheus/blackbox-exporter:v0.29.1
+        imagePullPolicy: IfNotPresent
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          runAsGroup: 1000
+          runAsNonRoot: true
+          runAsUser: 1000
+        args:
+        - "--config.file=/config/blackbox.yaml"
+        ports:
+        - containerPort: 9115
+          name: http
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /-/healthy
+            port: http
+        readinessProbe:
+          httpGet:
+            path: /-/healthy
+            port: http
+        volumeMounts:
+        - mountPath: /config
+          name: config
+      hostNetwork: false
+      volumes:
+      - name: config
+        configMap:
+          name: kx-prometheus-blackbox-exporter

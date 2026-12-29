@@ -1,0 +1,908 @@
+---
+# Source: envoy-gateway/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-envoy-gateway
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/component: envoy-gateway
+    app.kubernetes.io/part-of: envoy-gateway
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: envoy-gateway
+      app.kubernetes.io/part-of: envoy-gateway
+      app.kubernetes.io/component: envoy-gateway
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        # All ports except admin are hardcoded and cannot be edited
+        # https://github.com/envoyproxy/gateway/blob/main/site/content/en/latest/install/install-helm.md
+        - port: 18000 # grpc
+        - port: 18001 # ratelimit
+        - port: 18002 # wasm
+        - port: 8081  # health
+
+---
+# Source: envoy-gateway/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-envoy-gateway
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: envoy-gateway
+      app.kubernetes.io/part-of: envoy-gateway
+      app.kubernetes.io/component: envoy-gateway
+
+---
+# Source: envoy-gateway/templates/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-envoy-gateway-certgen
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+automountServiceAccountToken: false
+
+---
+# Source: envoy-gateway/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-envoy-gateway
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+data:
+  envoy-gateway.yaml: |
+    admin:
+      address:
+        host: 127.0.0.1
+        port: 19000
+    apiVersion: gateway.envoyproxy.io/v1alpha1
+    gateway:
+      controllerName: gateway.envoyproxy.io/gatewayclass-controller
+    kind: EnvoyGateway
+    logging:
+      level:
+        default: info
+    provider:
+      kubernetes:
+        rateLimitDeployment:
+          patch:
+            type: StrategicMerge
+            value:
+              spec:
+                template:
+                  spec:
+                    containers:
+                    - imagePullPolicy: IfNotPresent
+                      name: envoy-ratelimit
+          pod: null
+      type: Kubernetes
+
+---
+# Source: envoy-gateway/templates/clusterroles.yaml
+kind: ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-envoy-gateway-kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+      - namespaces
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - gateway.networking.k8s.io
+    resources:
+      - gatewayclasses
+    verbs:
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - gateway.networking.k8s.io
+    resources:
+      - gatewayclasses/status
+    verbs:
+      - update
+  - apiGroups:
+      - multicluster.x-k8s.io
+    resources:
+      - serviceimports
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+      - secrets
+      - services
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - apps
+    resources:
+      - deployments
+      - daemonsets
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - discovery.k8s.io
+    resources:
+      - endpointslices
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - gateway.envoyproxy.io
+    resources:
+      - envoyproxies
+      - envoypatchpolicies
+      - clienttrafficpolicies
+      - backendtrafficpolicies
+      - securitypolicies
+      - envoyextensionpolicies
+      - backends
+      - httproutefilters
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - gateway.envoyproxy.io
+    resources:
+      - envoypatchpolicies/status
+      - clienttrafficpolicies/status
+      - backendtrafficpolicies/status
+      - securitypolicies/status
+      - envoyextensionpolicies/status
+      - backends/status
+    verbs:
+      - update
+  - apiGroups:
+      - gateway.networking.k8s.io
+    resources:
+      - gateways
+      - grpcroutes
+      - httproutes
+      - referencegrants
+      - tcproutes
+      - tlsroutes
+      - udproutes
+      - backendtlspolicies
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - gateway.networking.k8s.io
+    resources:
+      - gateways/status
+      - grpcroutes/status
+      - httproutes/status
+      - tcproutes/status
+      - tlsroutes/status
+      - udproutes/status
+      - backendtlspolicies/status
+    verbs:
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - pods/binding
+    verbs:
+      - get
+      - list
+      - patch
+      - update
+      - watch
+
+---
+# Source: envoy-gateway/templates/clusterrolebinding.yaml
+kind: ClusterRoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-envoy-gateway-kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kx-envoy-gateway-kx
+subjects:
+  - kind: ServiceAccount
+    name: kx-envoy-gateway-certgen
+    namespace: "kx"
+
+---
+# Source: envoy-gateway/templates/roles.yaml
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-envoy-gateway-infra-manager
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - serviceaccounts
+      - services
+      - configmaps
+    verbs:
+      - create
+      - get
+      - delete
+      - deletecollection
+      - patch
+  - apiGroups:
+      - apps
+    resources:
+      - deployments
+      - daemonsets
+    verbs:
+      - create
+      - get
+      - delete
+      - deletecollection
+      - patch
+  - apiGroups:
+      - autoscaling
+      - policy
+    resources:
+      - horizontalpodautoscalers
+      - poddisruptionbudgets
+    verbs:
+      - create
+      - get
+      - delete
+      - deletecollection
+      - patch
+
+---
+# Source: envoy-gateway/templates/roles.yaml
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-envoy-gateway-leader-election
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - coordination.k8s.io
+    resources:
+      - leases
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - ""
+    resources:
+      - events
+    verbs:
+      - create
+      - patch
+
+---
+# Source: envoy-gateway/templates/rolebinding.yaml
+kind: RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-envoy-gateway-infra-manager
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kx-envoy-gateway-infra-manager
+subjects:
+  - kind: ServiceAccount
+    name: kx-envoy-gateway-certgen
+    namespace: "kx"
+
+---
+# Source: envoy-gateway/templates/rolebinding.yaml
+kind: RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: kx-envoy-gateway-leader-election
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kx-envoy-gateway-leader-election
+subjects:
+  - kind: ServiceAccount
+    name: kx-envoy-gateway-certgen
+    namespace: "kx"
+
+
+---
+# Source: envoy-gateway/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-envoy-gateway
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    # All ports except admin are hardcoded and cannot be edited. Even in the case of the service, the operator
+    # would configure envoy to point to the same service port. As an exception we have the metrics port which is not
+    # considered in the envoy configuration
+    # https://github.com/envoyproxy/gateway/blob/main/site/content/en/latest/install/install-helm.md
+    - name: grpc
+      port: 18000
+      protocol: TCP
+      nodePort: null
+      targetPort: grpc
+    - name: tcp-ratelimit
+      port: 18001
+      protocol: TCP
+      nodePort: null
+      targetPort: tcp-ratelimit
+    - name: tcp-wasm
+      port: 18002
+      protocol: TCP
+      nodePort: null
+      targetPort: tcp-wasm
+    - name: http-webhook
+      port: 9443
+      protocol: TCP
+      nodePort: null
+      targetPort: http-webhook
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+
+---
+# Source: envoy-gateway/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-envoy-gateway
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: envoy-gateway
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: envoy-gateway
+      app.kubernetes.io/part-of: envoy-gateway
+      app.kubernetes.io/component: envoy-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: envoy-gateway
+        app.kubernetes.io/version: 1.5.0
+        helm.sh/chart: envoy-gateway-2.0.4
+        app.kubernetes.io/part-of: envoy-gateway
+        app.kubernetes.io/component: envoy-gateway
+      annotations:
+        checksum/config: bd5ac83cbbdb739076ff950aee48817c3c953f7196364fbf2a84a5fb73fb2a0a
+    spec:
+      serviceAccountName: kx-envoy-gateway-certgen
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: envoy-gateway
+                    app.kubernetes.io/component: operator
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      containers:
+        - name: envoy-gateway
+          image: docker.io/bitnami/envoy-gateway:1.5.0-debian-12-r1
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - server
+            - --config-path=/config/envoy-gateway.yaml
+          env:
+            - name: ENVOY_GATEWAY_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+            - name: DEFAULT_ENVOY_IMAGE
+              value: docker.io/bitnami/envoy:1.35.1-debian-12-r0
+            - name: DEFAULT_SHUTDOWN_IMAGE
+              value: docker.io/bitnami/envoy-gateway:1.5.0-debian-12-r1
+            - name: DEFAULT_RATELIMIT_IMAGE
+              value: docker.io/bitnami/envoy-ratelimit:2025.8.15-debian-12-r0
+            - name: KUBERNETES_CLUSTER_DOMAIN
+              value: cluster.local
+          envFrom:
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            # All ports except admin are hardcoded and cannot be edited
+            # https://github.com/envoyproxy/gateway/blob/main/site/content/en/latest/install/install-helm.md
+            - name: grpc
+              containerPort: 18000
+            - name: tcp-ratelimit
+              containerPort: 18001
+            - name: tcp-wasm
+              containerPort: 18002
+            - name: http-admin
+              containerPort: 19000
+            - name: http-metrics
+              containerPort: 19001
+            - name: http-health
+              containerPort: 8081
+            - name: http-webhook
+              containerPort: 9443
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /healthz
+              port: http-health
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /readyz
+              port: http-health
+          volumeMounts:
+            - mountPath: /config
+              name: configuration
+              readOnly: true
+            - mountPath: /certs
+              name: certs
+              readOnly: true
+      volumes:
+        - name: configuration
+          configMap:
+            name: kx-envoy-gateway
+        - name: certs
+          secret:
+            defaultMode: 420
+            optional: true
+            secretName: envoy-gateway
+---
+# Source: envoy-gateway/templates/certgen/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-envoy-gateway
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: certgen
+  annotations:
+    helm.sh/hook: pre-install, pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "10"
+automountServiceAccountToken: false
+
+---
+# Source: envoy-gateway/templates/certgen/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kx-envoy-gateway-kx-certgen
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+  annotations:
+    helm.sh/hook: pre-install, pre-upgrade
+    helm.sh/hook-weight: "-1"
+rules:
+  - apiGroups:
+    - admissionregistration.k8s.io
+    resources:
+    - mutatingwebhookconfigurations
+    verbs:
+    - get
+    - list
+    - watch
+  - apiGroups:
+      - admissionregistration.k8s.io
+    resources:
+      - mutatingwebhookconfigurations
+    resourceNames:
+      - 'envoy-gateway-topology-injector.kx'
+    verbs:
+      - update
+      - patch
+
+---
+# Source: envoy-gateway/templates/certgen/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kx-envoy-gateway-kx-certgen
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+  annotations:
+    helm.sh/hook: pre-install, pre-upgrade
+    helm.sh/hook-weight: "-1"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kx-envoy-gateway-kx-certgen
+subjects:
+  - kind: ServiceAccount
+    name: kx-envoy-gateway
+    namespace: "kx"
+
+---
+# Source: envoy-gateway/templates/certgen/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kx-envoy-gateway-certgen
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: certgen
+  annotations:
+    helm.sh/hook: pre-install, pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "10"
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    verbs:
+      - get
+      - create
+      - update
+
+---
+# Source: envoy-gateway/templates/certgen/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kx-envoy-gateway-certgen
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: certgen
+  annotations:
+    helm.sh/hook: pre-install, pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "10"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kx-envoy-gateway-certgen
+subjects:
+  - kind: ServiceAccount
+    name: kx-envoy-gateway
+
+---
+# Source: envoy-gateway/templates/certgen/job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kx-envoy-gateway-certgen
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+    app.kubernetes.io/part-of: envoy-gateway
+    app.kubernetes.io/component: certgen
+  annotations:
+    helm.sh/hook: pre-install, pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    helm.sh/hook-weight: "10"
+spec:
+  parallelism: 1
+  completions: 1
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: envoy-gateway
+        app.kubernetes.io/version: 1.5.0
+        helm.sh/chart: envoy-gateway-2.0.4
+        app.kubernetes.io/part-of: envoy-gateway
+        app.kubernetes.io/component: certgen
+    spec:
+      
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      containers:
+        - name: certgen
+          image: docker.io/bitnami/envoy-gateway:1.5.0-debian-12-r1
+          imagePullPolicy: IfNotPresent
+          args:
+            - certgen
+          env:
+            - name: ENVOY_GATEWAY_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.namespace
+            - name: KUBERNETES_CLUSTER_DOMAIN
+              value: cluster.local
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: false
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          livenessProbe:
+            exec:
+              command:
+                - pgrep
+                - certgen
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 5
+          readinessProbe:
+            exec:
+              command:
+                - pgrep
+                - certgen
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 5
+      restartPolicy: Never
+      serviceAccountName: kx-envoy-gateway
+      automountServiceAccountToken: true
+
+---
+# Source: envoy-gateway/templates/topology-injector-webhook.yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: 'envoy-gateway-topology-injector.kx'
+  annotations:
+    helm.sh/hook: pre-install, pre-upgrade
+    helm.sh/hook-weight: "-1"
+  labels:
+    app.kubernetes.io/component: topology-injector
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: envoy-gateway
+    app.kubernetes.io/version: 1.5.0
+    helm.sh/chart: envoy-gateway-2.0.4
+webhooks:
+  - name: topology.webhook.gateway.envoyproxy.io
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    clientConfig:
+      service:
+        name: kx-envoy-gateway
+        namespace: "kx"
+        path: "/inject-pod-topology"
+        port: 9443
+    failurePolicy: Ignore
+    rules:
+      - operations: ["CREATE"]
+        apiGroups: [""]
+        apiVersions: ["v1"]
+        resources: ["pods/binding"]
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - "kx"

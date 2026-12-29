@@ -1,0 +1,158 @@
+{
+ "chart": "grafana-k6-operator",
+ "version": "1.0.11",
+ "keys_selected": [
+  {
+   "key": "containerSecurityContext.privileged",
+   "default": false,
+   "category": "Privilege",
+   "alternatives": [
+    true
+   ]
+  },
+  {
+   "key": "automountServiceAccountToken",
+   "default": true,
+   "category": "Identity",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "networkPolicy.enabled",
+   "default": true,
+   "category": "Isolation",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "networkPolicy.allowExternal",
+   "default": true,
+   "category": "Isolation",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "rbac.create",
+   "default": true,
+   "category": "Permission",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "serviceAccount.create",
+   "default": true,
+   "category": "Identity",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "serviceAccount.automountServiceAccountToken",
+   "default": false,
+   "category": "Identity",
+   "alternatives": [
+    true
+   ]
+  },
+  {
+   "key": "metrics.enabled",
+   "default": false,
+   "category": "Feature toggle",
+   "alternatives": [
+    true
+   ],
+   "templates": [
+    "clusterroles.yaml",
+    "metrics-svc.yaml",
+    "networkpolicy.yaml"
+   ]
+  }
+ ],
+ "renderings": 15,
+ "failed_renderings": [],
+ "pairs_tried": 6,
+ "pairs_truncated": false,
+ "default_paths": [
+  {
+   "rule": "CTX-01",
+   "severity": "CRITICAL",
+   "entry": "lateral",
+   "workload": "Deployment/kx/kx-grafana-k6-operator",
+   "permissions": "create-workloads,read-secrets",
+   "steps": [
+    "entry: lateral (NetworkPolicy allows any source; via containerPort)",
+    "Deployment/kx/kx-grafana-k6-operator mounts token of ServiceAccount kx-grafana-k6-operator",
+    "permissions: ClusterRole//kx-grafana-k6-operator-kx-manager via ClusterRoleBinding//kx-grafana-k6-operator-kx-manager (cluster): create-workloads,read-secrets"
+   ],
+   "objects": [
+    "Deployment/kx/kx-grafana-k6-operator",
+    "ServiceAccount/kx/kx-grafana-k6-operator",
+    "ClusterRoleBinding//kx-grafana-k6-operator-kx-manager",
+    "ClusterRole//kx-grafana-k6-operator-kx-manager"
+   ]
+  }
+ ],
+ "latent": [
+  {
+   "values": {
+    "containerSecurityContext.privileged": true
+   },
+   "round": 1,
+   "categories": [
+    "Privilege"
+   ],
+   "paths": [
+    {
+     "rule": "CTX-02",
+     "severity": "CRITICAL",
+     "entry": "lateral",
+     "workload": "Deployment/kx/kx-grafana-k6-operator",
+     "permissions": "escape",
+     "steps": [
+      "entry: lateral (NetworkPolicy allows any source)",
+      "Deployment/kx/kx-grafana-k6-operator escape primitives: privileged:grafana-k6-operator",
+      "after escape, token gives: ClusterRole//kx-grafana-k6-operator-kx-manager via ClusterRoleBinding//kx-grafana-k6-operator-kx-manager (cluster): create-workloads,read-secrets"
+     ],
+     "objects": [
+      "Deployment/kx/kx-grafana-k6-operator",
+      "ServiceAccount/kx/kx-grafana-k6-operator",
+      "ClusterRoleBinding//kx-grafana-k6-operator-kx-manager",
+      "ClusterRole//kx-grafana-k6-operator-kx-manager"
+     ]
+    }
+   ],
+   "rendering": "results\\explore\\grafana-k6-operator\\renderings\\containerSecurityContext.privileged=true.yaml"
+  }
+ ],
+ "path_removing_values": [
+  {
+   "values": {
+    "automountServiceAccountToken": false
+   },
+   "removes": [
+    "Deployment/kx/kx-grafana-k6-operator -> create-workloads,read-secrets"
+   ]
+  },
+  {
+   "values": {
+    "networkPolicy.allowExternal": false
+   },
+   "removes": [
+    "Deployment/kx/kx-grafana-k6-operator -> create-workloads,read-secrets"
+   ]
+  },
+  {
+   "values": {
+    "rbac.create": false
+   },
+   "removes": [
+    "Deployment/kx/kx-grafana-k6-operator -> create-workloads,read-secrets"
+   ]
+  }
+ ],
+ "seconds": 2.2
+}

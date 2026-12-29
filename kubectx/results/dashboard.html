@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KubeCtx results</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1b1f24;--muted:#5d6670;--line:#e3e6ea;--accent:#2457c5;--red:#b42318;--redbg:#fdecea;--green:#1a7f37;--greenbg:#e6f4ea;--code:#eef1f5;--amber:#9a5b00;--amberbg:#fff3dc}
+@media (prefers-color-scheme:dark){:root{--bg:#16181c;--card:#1f2228;--ink:#e8eaed;--muted:#9aa3ad;--line:#30343b;--accent:#7ea2ff;--red:#ff8a80;--redbg:#3a1f1f;--green:#7ee2a0;--greenbg:#1d3326;--code:#2a2e35;--amber:#ffc266;--amberbg:#3a2e1a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:26px;margin:0 0 4px} h2{font-size:19px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 26px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px 24px;margin-bottom:18px}
+p{margin:0 0 10px} .muted{color:var(--muted)}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font:13px ui-monospace,Consolas,monospace}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px}
+.chain span{border:1px solid var(--line);border-radius:6px;padding:5px 10px;background:var(--bg)}
+.chain span.bad{border-color:var(--red);color:var(--red);background:var(--redbg)}
+.chain i{color:var(--muted);font-style:normal}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.compare>div{border-radius:8px;padding:16px 18px;border:1px solid var(--line)}
+.compare .n{font-size:40px;font-weight:700;line-height:1.1}
+.compare .them .n{color:var(--muted)} .compare .us{border-color:var(--accent)} .compare .us .n{color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:6px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi .n{font-size:28px;font-weight:700} .kpi .l{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+table.narrow{width:auto;min-width:60%}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--muted);font-weight:600}
+tr.us td{font-weight:600;background:var(--greenbg)}
+tr.more{display:none} body.all tr.more{display:table-row}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:13px;font-weight:600}
+.tag.new{background:var(--redbg);color:var(--red)} .tag.wider{background:var(--amberbg);color:var(--amber)}
+.tag.yes{background:var(--greenbg);color:var(--green)} .tag.no{background:var(--redbg);color:var(--red)}
+button{margin-top:12px;background:none;border:1px solid var(--line);color:var(--accent);border-radius:6px;padding:6px 12px;font:inherit;cursor:pointer}
+footer{color:var(--muted);font-size:13px}
+@media (max-width:700px){.compare{grid-template-columns:1fr}}
+</style></head><body><main>
+
+<h1>KubeCtx: attack paths hidden in Helm chart settings</h1>
+<p class="sub">Scan of 123 Helm charts · 7,286 versions of the charts checked · page made 29 Dec 2026, 18:04</p>
+
+<section><h2>1. The problem</h2>
+  <p>People install applications on Kubernetes with Helm charts and change their settings in <code>values.yaml</code>.
+  Security studies and scanners check a chart only with its <b>default</b> settings. But one ordinary setting change can
+  connect pieces that are harmless on their own into an <b>attack path</b>:</p>
+  <div class="chain"><span>a way in (internet or another pod)</span><i>&rarr;</i><span>a pod that holds a ServiceAccount token</span>
+    <i>&rarr;</i><span class="bad">a dangerous permission</span></div>
+  <p class="muted">Example: in the Bitnami Jenkins chart, setting <code>agent.enabled=true</code> lets anyone who reaches
+  Jenkins from the internet create pods and run commands in them. A scan of the default settings reports nothing.</p>
+</section>
+
+<section><h2>2. The gap in earlier work</h2>
+  <p>The closest studies and tools either look at one part of the path, or look at one fixed configuration.
+  None of them changes the chart's settings.</p>
+  <table><thead><tr><th>Earlier work</th><th>What it does</th><th>Joins the way in with the permissions?</th>
+    <th>Looks beyond default settings?</th></tr></thead>
+  <tbody><tr><td>Bufalino et al. (2025)</td><td>Network paths for lateral movement in 287 Helm charts</td><td>No</td><td>No, defaults only</td></tr><tr><td>Minna et al. (2025), Empirical SE</td><td>Policy scanners and LLM repair on Helm charts</td><td>No</td><td>No, only charts that need no setup</td></tr><tr><td>Minna et al. (2025), TDSC</td><td>Compared seven chart analysers on 60 charts</td><td>No</td><td>No, one fixed chart</td></tr><tr><td>Gu et al. (2025), EPScan</td><td>Pods with more permissions than their code needs</td><td>No, permissions only</td><td>No</td></tr><tr><td>KubeHound (Datadog)</td><td>Attack graph of one live cluster</td><td>Yes</td><td>No, one cluster as it is</td></tr>
+  <tr class="us"><td>KubeCtx (this work)</td><td>Changes each setting, one at a time and in pairs, and finds full attack paths</td>
+    <td>Yes</td><td>Yes</td></tr></tbody></table>
+</section>
+
+<section><h2>3. What KubeCtx found</h2>
+  <div class="compare">
+    <div class="them"><div class="n">39</div>charts have an attack path that a scan of the
+      <b>default settings</b> can find</div>
+    <div class="us"><div class="n">107</div>charts have an attack path once <b>settings are changed</b>:
+      KubeCtx finds 68 more charts that a default scan calls safe</div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="n">28</div><div class="l">charts where an <b>ordinary</b> setting
+      (not privileged mode) creates the path, or opens it to the internet (103 paths)</div></div>
+    <div class="kpi"><div class="n">317</div><div class="l">attack paths in total that appear only after a
+      setting change</div></div>
+    <div class="kpi"><div class="n">6/6</div>
+      <div class="l">paths confirmed on a real cluster (Minikube and Amazon EKS)</div></div>
+  </div>
+  <h3 style="font-size:16px;margin:22px 0 0">Charts where an ordinary setting creates the path</h3>
+  <p class="muted" style="margin:2px 0 0">One example per chart. Privileged-mode settings are left out here, because
+  everyone already expects them to be risky. <b>New</b>: the default chart has no such path at all.
+  <b>Wider</b>: the path already existed inside the cluster, and the setting opens it to the internet.</p>
+  <table><thead><tr><th>Chart</th><th>Setting changed</th><th>Attacker starts from</th>
+      <th>Attacker can then</th><th>Type</th></tr></thead><tbody><tr><td><b>argo-cd</b></td><td><code>controller.service.type=LoadBalancer</code></td><td>the internet</td><td>do anything (admin)</td><td><span class='tag wider'>Wider</span></td></tr><tr><td><b>kuberay</b></td><td><code>operator.ingress.enabled=true</code></td><td>the internet</td><td>change permissions, create pods</td><td><span class='tag new'>New</span></td></tr><tr><td><b>jenkins</b></td><td><code>agent.enabled=true</code></td><td>the internet</td><td>create pods, run commands in other pods</td><td><span class='tag new'>New</span></td></tr><tr><td><b>airflow</b></td><td><code>triggerer.automountServiceAccountToken=true + rbac.create=true</code></td><td>another pod</td><td>create pods, run commands in other pods</td><td><span class='tag new'>New</span></td></tr><tr><td><b>flux</b></td><td><code>helmController.metrics.service.type=LoadBalancer</code></td><td>the internet</td><td>do anything (admin)</td><td><span class='tag wider'>Wider</span></td></tr><tr><td><b>grafana-alloy</b></td><td><code>ingress.enabled=true</code></td><td>the internet</td><td>read Secrets (passwords, keys), reach the node API</td><td><span class='tag wider'>Wider</span></td></tr><tr><td><b>sealed-secrets</b></td><td><code>hostNetwork=true</code></td><td>the internet</td><td>read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr><td><b>concourse</b></td><td><code>ingress.enabled=true</code></td><td>the internet</td><td>read Secrets (passwords, keys)</td><td><span class='tag new'>New</span></td></tr><tr class='more'><td><b>kube-prometheus-stack</b></td><td><code>grafana.ingress.enabled=true</code></td><td>the internet</td><td>read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>argo-workflows</b></td><td><code>ingress.enabled=true</code></td><td>the internet</td><td>read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>cadvisor</b></td><td><code>ingress.enabled=true</code></td><td>the internet</td><td>break out to the node</td><td><span class='tag new'>New</span></td></tr><tr class='more'><td><b>cloudnative-pg</b></td><td><code>operator.service.type=LoadBalancer</code></td><td>the internet</td><td>change permissions, create pods and more</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>apisix</b></td><td><code>ingressController.ingress.enabled=true</code></td><td>the internet</td><td>read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>elasticsearch</b></td><td><code>ingress.enabled=true</code></td><td>the internet</td><td>break out to the node</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>fluentd</b></td><td><code>forwarder.hostNetwork=true</code></td><td>the internet</td><td>break out to the node</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>kong</b></td><td><code>ingress.enabled=true</code></td><td>the internet</td><td>read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>kube-state-metrics</b></td><td><code>hostNetwork=true</code></td><td>the internet</td><td>read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>opensearch</b></td><td><code>ingress.enabled=true</code></td><td>the internet</td><td>break out to the node</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>pinniped</b></td><td><code>concierge.hostNetwork=true</code></td><td>the internet</td><td>create pods, run commands in other pods and more</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>rabbitmq-cluster-operator</b></td><td><code>msgTopologyOperator.service.type=LoadBalancer</code></td><td>the internet</td><td>read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>contour</b></td><td><code>contour.service.type=LoadBalancer</code></td><td>the internet</td><td>read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>envoy-gateway</b></td><td><code>service.type=LoadBalancer</code></td><td>the internet</td><td>create pods, read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>jupyterhub</b></td><td><code>hub.service.type=LoadBalancer</code></td><td>the internet</td><td>create pods</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>kube-prometheus</b></td><td><code>operator.service.type=LoadBalancer</code></td><td>the internet</td><td>create pods, read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>prometheus-adapter</b></td><td><code>service.type=LoadBalancer</code></td><td>the internet</td><td>do anything (admin)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>victoriametrics</b></td><td><code>vmagent.service.type=LoadBalancer</code></td><td>the internet</td><td>reach the node API</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>cert-manager</b></td><td><code>webhook.hostNetwork=true</code></td><td>the internet</td><td>read Secrets (passwords, keys)</td><td><span class='tag wider'>Wider</span></td></tr><tr class='more'><td><b>chainloop</b></td><td><code>rbac.create=true</code></td><td>another pod</td><td>read Secrets (passwords, keys)</td><td><span class='tag new'>New</span></td></tr></tbody></table><button id='more' onclick="document.body.classList.add('all');this.remove()">Show all 28 charts</button>
+</section>
+
+<section><h2>4. Are the paths real?</h2>
+  <p>The charts were installed with the setting that creates the path, and the cluster was asked two read-only questions:
+  is the ServiceAccount token inside the pod, and does <code>kubectl auth can-i</code> allow the dangerous permission?</p>
+  <table class="narrow"><thead><tr><th>Chart</th><th>Minikube (laptop)</th><th>Amazon EKS (AWS)</th></tr></thead><tbody><tr><td><b>airflow</b></td><td><span class='tag yes'>1 of 1 confirmed</span></td><td><span class='tag yes'>1 of 1 confirmed</span></td></tr><tr><td><b>argo-cd</b></td><td><span class='tag yes'>3 of 3 confirmed</span></td><td><span class='tag yes'>3 of 3 confirmed</span></td></tr><tr><td><b>jenkins</b></td><td><span class='tag yes'>1 of 1 confirmed</span></td><td><span class='tag yes'>1 of 1 confirmed</span></td></tr><tr><td><b>kuberay</b></td><td><span class='tag yes'>1 of 1 confirmed</span></td><td><span class='tag yes'>1 of 1 confirmed</span></td></tr></tbody></table></section>
+
+<footer>Data: results\final. 1 chart(s) could not be read: prometheus-postgres-exporter. Every path is listed in <code>latent_paths.csv</code> in that folder.</footer>
+</main></body></html>

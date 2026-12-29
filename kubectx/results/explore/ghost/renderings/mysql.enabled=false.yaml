@@ -1,0 +1,129 @@
+---
+# Source: ghost/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-ghost
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ghost
+    app.kubernetes.io/version: 6.0.5
+    helm.sh/chart: ghost-25.0.4
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: ghost
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 2368
+        - port: 2368
+
+---
+# Source: ghost/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-ghost
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ghost
+    app.kubernetes.io/version: 6.0.5
+    helm.sh/chart: ghost-25.0.4
+    app.kubernetes.io/component: ghost
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: ghost
+      app.kubernetes.io/component: ghost
+
+---
+# Source: ghost/templates/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-ghost
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ghost
+    app.kubernetes.io/version: 6.0.5
+    helm.sh/chart: ghost-25.0.4
+    app.kubernetes.io/component: ghost
+automountServiceAccountToken: false
+
+---
+# Source: ghost/templates/external-db-secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-ghost-externaldb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ghost
+    app.kubernetes.io/version: 6.0.5
+    helm.sh/chart: ghost-25.0.4
+    app.kubernetes.io/component: ghost
+type: Opaque
+data:
+  mysql-password: ""
+
+
+---
+# Source: ghost/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-ghost
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ghost
+    app.kubernetes.io/version: 6.0.5
+    helm.sh/chart: ghost-25.0.4
+type: Opaque
+data:
+  ghost-password: "T2FPdUpXcmdLZA=="
+
+---
+# Source: ghost/templates/svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-ghost
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: ghost
+    app.kubernetes.io/version: 6.0.5
+    helm.sh/chart: ghost-25.0.4
+    app.kubernetes.io/component: ghost
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: "Cluster"
+  sessionAffinity: None
+  ports:
+    - name: http
+      port: 80
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: ghost
+    app.kubernetes.io/component: ghost

@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KubeCtx report</title>
+<style>
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:0;background:#f6f7f9;color:#1d2939}
+main{max-width:960px;margin:0 auto;padding:24px 16px}
+h1{font-size:22px;margin:0 0 4px} .sub{color:#475467;margin-bottom:16px}
+.tiles{display:flex;gap:12px;flex-wrap:wrap;margin:16px 0}
+.tile{background:#fff;border:1px solid #e4e7ec;border-radius:8px;padding:12px 18px;min-width:90px;text-align:center}
+.tile .n{font-size:28px;font-weight:700}
+.card{background:#fff;border:1px solid #e4e7ec;border-radius:8px;padding:14px 16px;margin:12px 0}
+.head{margin-bottom:10px} .sev{color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;margin-right:6px}
+.step{background:#f2f4f7;border-radius:6px;padding:8px 10px;font-size:14px}
+.arrow{text-align:center;color:#98a2b3;line-height:18px}
+.objs{margin-top:10px;font-size:13px;color:#475467} code{background:#f2f4f7;padding:1px 4px;border-radius:4px}
+</style></head><body><main>
+<h1>KubeCtx context-aware manifest scan</h1>
+<div class="sub">Scanned: demo/01-vulnerable.yaml &middot; 7 findings in 10 ms
+&middot; 28 Oct 2026 10:07</div>
+<div class="tiles"><div class="tile"><div class="n" style="color:#b42318">2</div><div>CRITICAL</div></div><div class="tile"><div class="n" style="color:#c4320a">1</div><div>HIGH</div></div><div class="tile"><div class="n" style="color:#b54708">1</div><div>MEDIUM</div></div><div class="tile"><div class="n" style="color:#475467">3</div><div>LOW</div></div></div>
+
+<section class="card">
+  <div class="head"><span class="sev" style="background:#b42318">CRITICAL</span>
+  <b>CTX-01</b> Reachable workload holds a token with dangerous RBAC</div>
+  <div class="chain"><div class="step">entry: external (Service/shop/storefront(NodePort))</div><div class="arrow">&#8595;</div><div class="step">Deployment/shop/storefront mounts token of ServiceAccount storefront-sa</div><div class="arrow">&#8595;</div><div class="step">permissions: Role/shop/secret-reader via RoleBinding/shop/storefront-reads-secrets (namespace:shop): read-secrets</div></div>
+  <div class="objs">Objects: <code>Deployment/shop/storefront</code> <code>ServiceAccount/shop/storefront-sa</code> <code>RoleBinding/shop/storefront-reads-secrets</code> <code>Role/shop/secret-reader</code> </div>
+</section>
+<section class="card">
+  <div class="head"><span class="sev" style="background:#b42318">CRITICAL</span>
+  <b>CTX-07</b> Hard-coded secret literal in container env</div>
+  <div class="chain"><div class="step">web.env.DB_PASSWORD is a literal value</div><div class="arrow">&#8595;</div><div class="step">workload is externally exposed via Service/shop/storefront(NodePort)</div></div>
+  <div class="objs">Objects: <code>Deployment/shop/storefront</code> </div>
+</section>
+<section class="card">
+  <div class="head"><span class="sev" style="background:#c4320a">HIGH</span>
+  <b>CTX-05</b> Service selects no workload (impersonation risk, M5D)</div>
+  <div class="chain"><div class="step">selector {&#x27;app&#x27;: &#x27;billing&#x27;} matches no pod template; any pod with these labels receives its traffic</div></div>
+  <div class="objs">Objects: <code>Service/shop/legacy-billing</code> </div>
+</section>
+<section class="card">
+  <div class="head"><span class="sev" style="background:#b54708">MEDIUM</span>
+  <b>HYG-03</b> Service exposed outside the cluster (NodePort)</div>
+  <div class="chain"><div class="step">confirm the backend authenticates callers</div></div>
+  <div class="objs">Objects: <code>Service/shop/storefront</code> </div>
+</section>
+<section class="card">
+  <div class="head"><span class="sev" style="background:#475467">LOW</span>
+  <b>CTX-04</b> Dangerous RBAC bound to a ServiceAccount with no active token</div>
+  <div class="chain"><div class="step">ServiceAccount shop/ci-deployer: no workload in these manifests uses it</div><div class="arrow">&#8595;</div><div class="step">classes: create-workloads</div></div>
+  <div class="objs">Objects: <code>RoleBinding/shop/ci-deployer-creates-pods</code> <code>Role/shop/pod-creator</code> </div>
+</section>
+<section class="card">
+  <div class="head"><span class="sev" style="background:#475467">LOW</span>
+  <b>HYG-01</b> Secret material committed in manifest</div>
+  <div class="chain"><div class="step">move to an external secret store / sealed secret</div></div>
+  <div class="objs">Objects: <code>Secret/shop/db-credentials</code> </div>
+</section>
+<section class="card">
+  <div class="head"><span class="sev" style="background:#475467">LOW</span>
+  <b>HYG-02</b> Workload not isolated by any ingress NetworkPolicy</div>
+  <div class="chain"><div class="step">CIS 5.3.2</div></div>
+  <div class="objs">Objects: <code>Deployment/shop/storefront</code> </div>
+</section>
+</main></body></html>

@@ -1,0 +1,267 @@
+{
+ "chart": "metallb",
+ "version": "6.4.22",
+ "keys_selected": [
+  {
+   "key": "rbac.create",
+   "default": true,
+   "category": "Permission",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "networkPolicy.enabled",
+   "default": true,
+   "category": "Isolation",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "networkPolicy.allowExternal",
+   "default": true,
+   "category": "Isolation",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "controller.automountServiceAccountToken",
+   "default": true,
+   "category": "Identity",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "controller.rbac.create",
+   "default": true,
+   "category": "Permission",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "controller.serviceAccount.create",
+   "default": true,
+   "category": "Identity",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "controller.serviceAccount.automountServiceAccountToken",
+   "default": false,
+   "category": "Identity",
+   "alternatives": [
+    true
+   ]
+  },
+  {
+   "key": "speaker.enabled",
+   "default": true,
+   "category": "Feature toggle",
+   "alternatives": [
+    false
+   ],
+   "templates": [
+    "rbac.yaml",
+    "service.yaml",
+    "serviceaccount.yaml"
+   ]
+  },
+  {
+   "key": "speaker.rbac.create",
+   "default": true,
+   "category": "Permission",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "speaker.automountServiceAccountToken",
+   "default": true,
+   "category": "Identity",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "speaker.networkPolicy.enabled",
+   "default": true,
+   "category": "Isolation",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "speaker.networkPolicy.allowExternal",
+   "default": true,
+   "category": "Isolation",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "speaker.serviceAccount.create",
+   "default": true,
+   "category": "Identity",
+   "alternatives": [
+    false
+   ]
+  },
+  {
+   "key": "speaker.serviceAccount.automountServiceAccountToken",
+   "default": false,
+   "category": "Identity",
+   "alternatives": [
+    true
+   ]
+  },
+  {
+   "key": "speaker.frr.enabled",
+   "default": false,
+   "category": "Feature toggle",
+   "alternatives": [
+    true
+   ],
+   "templates": [
+    "service-frr.yaml"
+   ]
+  },
+  {
+   "key": "speaker.metrics.enabled",
+   "default": false,
+   "category": "Feature toggle",
+   "alternatives": [
+    true
+   ],
+   "templates": [
+    "service.yaml"
+   ]
+  }
+ ],
+ "renderings": 53,
+ "failed_renderings": [],
+ "pairs_tried": 36,
+ "pairs_truncated": false,
+ "default_paths": [
+  {
+   "rule": "CTX-01",
+   "severity": "CRITICAL",
+   "entry": "external",
+   "workload": "DaemonSet/kx/kx-metallb-speaker",
+   "permissions": "read-secrets",
+   "steps": [
+    "entry: external (hostNetwork/hostPort)",
+    "DaemonSet/kx/kx-metallb-speaker mounts token of ServiceAccount kx-metallb-speaker",
+    "permissions: Role/kx/kx-metallb-pod-lister via RoleBinding/kx/kx-metallb-pod-lister (namespace:kx): read-secrets"
+   ],
+   "objects": [
+    "DaemonSet/kx/kx-metallb-speaker",
+    "ServiceAccount/kx/kx-metallb-speaker",
+    "RoleBinding/kx/kx-metallb-pod-lister",
+    "Role/kx/kx-metallb-pod-lister"
+   ]
+  },
+  {
+   "rule": "CTX-02",
+   "severity": "CRITICAL",
+   "entry": "external",
+   "workload": "DaemonSet/kx/kx-metallb-speaker",
+   "permissions": "escape",
+   "steps": [
+    "entry: external (hostNetwork/hostPort)",
+    "DaemonSet/kx/kx-metallb-speaker escape primitives: caps:metallb-speaker:SYS_ADMIN",
+    "after escape, token gives: Role/kx/kx-metallb-pod-lister via RoleBinding/kx/kx-metallb-pod-lister (namespace:kx): read-secrets"
+   ],
+   "objects": [
+    "DaemonSet/kx/kx-metallb-speaker",
+    "ServiceAccount/kx/kx-metallb-speaker",
+    "RoleBinding/kx/kx-metallb-pod-lister",
+    "Role/kx/kx-metallb-pod-lister"
+   ]
+  },
+  {
+   "rule": "CTX-01",
+   "severity": "HIGH",
+   "entry": "lateral",
+   "workload": "Deployment/kx/kx-metallb-controller",
+   "permissions": "read-secrets",
+   "steps": [
+    "entry: lateral (NetworkPolicy allows any source; via Service/kx/metallb-webhook-service)",
+    "Deployment/kx/kx-metallb-controller mounts token of ServiceAccount kx-metallb-controller",
+    "permissions: Role/kx/kx-metallb-controller via RoleBinding/kx/kx-metallb-controller (namespace:kx): read-secrets"
+   ],
+   "objects": [
+    "Deployment/kx/kx-metallb-controller",
+    "ServiceAccount/kx/kx-metallb-controller",
+    "RoleBinding/kx/kx-metallb-controller",
+    "Role/kx/kx-metallb-controller"
+   ]
+  }
+ ],
+ "latent": [],
+ "path_removing_values": [
+  {
+   "values": {
+    "rbac.create": false
+   },
+   "removes": [
+    "DaemonSet/kx/kx-metallb-speaker -> read-secrets",
+    "Deployment/kx/kx-metallb-controller -> read-secrets"
+   ]
+  },
+  {
+   "values": {
+    "networkPolicy.allowExternal": false
+   },
+   "removes": [
+    "Deployment/kx/kx-metallb-controller -> read-secrets"
+   ]
+  },
+  {
+   "values": {
+    "controller.automountServiceAccountToken": false
+   },
+   "removes": [
+    "Deployment/kx/kx-metallb-controller -> read-secrets"
+   ]
+  },
+  {
+   "values": {
+    "controller.rbac.create": false
+   },
+   "removes": [
+    "Deployment/kx/kx-metallb-controller -> read-secrets"
+   ]
+  },
+  {
+   "values": {
+    "speaker.enabled": false
+   },
+   "removes": [
+    "DaemonSet/kx/kx-metallb-speaker -> read-secrets",
+    "DaemonSet/kx/kx-metallb-speaker -> escape"
+   ]
+  },
+  {
+   "values": {
+    "speaker.rbac.create": false
+   },
+   "removes": [
+    "DaemonSet/kx/kx-metallb-speaker -> read-secrets"
+   ]
+  },
+  {
+   "values": {
+    "speaker.automountServiceAccountToken": false
+   },
+   "removes": [
+    "DaemonSet/kx/kx-metallb-speaker -> read-secrets"
+   ]
+  }
+ ],
+ "seconds": 15.48
+}

@@ -1,0 +1,3215 @@
+---
+# Source: dremio/charts/minio/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-minio
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/component: minio
+    app.kubernetes.io/part-of: minio
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: minio
+      app.kubernetes.io/component: minio
+      app.kubernetes.io/part-of: minio
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    # Allow inbound connections
+    - ports:
+        - port: 9000
+
+---
+# Source: dremio/charts/minio/templates/provisioning/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-minio-provisioning
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: provisioning
+      app.kubernetes.io/part-of: minio
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+
+---
+# Source: dremio/charts/zookeeper/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-zookeeper
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zookeeper
+    app.kubernetes.io/version: 3.9.3
+    helm.sh/chart: zookeeper-13.8.7
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: zookeeper
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    # Allow inbound connections to ZooKeeper
+    - ports:
+        - port: 2181
+    # Allow internal communications between nodes
+    - ports:
+        - port: 2888
+        - port: 3888
+      from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kx
+              app.kubernetes.io/name: zookeeper
+
+---
+# Source: dremio/templates/coordinator/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-dremio-coordinator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: coordinator
+    app: dremio-coordinator
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: dremio
+      app.kubernetes.io/part-of: dremio
+      app.kubernetes.io/component: coordinator
+      app: dremio-coordinator
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9047
+        - port: 31010
+        - port: 32010
+        - port: 45678
+        - port: 45679
+
+---
+# Source: dremio/templates/executor/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-dremio-executor-default
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: executor
+    engine: default
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: dremio
+      app.kubernetes.io/part-of: dremio
+      app.kubernetes.io/component: executor
+      engine: default
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 45679
+        - port: 45678
+---
+# Source: dremio/templates/master-coordinator/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-dremio-master-coordinator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: master-coordinator
+    app: dremio-coordinator
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: dremio
+      app.kubernetes.io/part-of: dremio
+      app.kubernetes.io/component: master-coordinator
+      app: dremio-coordinator
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 9047
+        - port: 45678
+        - port: 45679
+
+---
+# Source: dremio/charts/minio/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-minio
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/component: minio
+    app.kubernetes.io/part-of: minio
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: minio
+      app.kubernetes.io/component: minio
+      app.kubernetes.io/part-of: minio
+
+---
+# Source: dremio/charts/zookeeper/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-zookeeper
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zookeeper
+    app.kubernetes.io/version: 3.9.3
+    helm.sh/chart: zookeeper-13.8.7
+    app.kubernetes.io/component: zookeeper
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: zookeeper
+      app.kubernetes.io/component: zookeeper
+
+---
+# Source: dremio/templates/coordinator/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-dremio-coordinator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: coordinator
+    app: dremio-coordinator
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: dremio
+      app.kubernetes.io/part-of: dremio
+      app.kubernetes.io/component: coordinator
+
+---
+# Source: dremio/templates/executor/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-dremio-executor-default
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: executor
+    engine: default
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: dremio
+      app.kubernetes.io/part-of: dremio
+      app.kubernetes.io/component: executor
+      engine: default
+---
+# Source: dremio/templates/master-coordinator/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-dremio-master-coordinator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: master-coordinator
+    app: dremio-coordinator
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: dremio
+      app.kubernetes.io/part-of: dremio
+      app.kubernetes.io/component: master-coordinator
+
+---
+# Source: dremio/charts/minio/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-minio
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/part-of: minio
+automountServiceAccountToken: false
+secrets:
+  - name: kx-minio
+
+---
+# Source: dremio/charts/zookeeper/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-zookeeper
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zookeeper
+    app.kubernetes.io/version: 3.9.3
+    helm.sh/chart: zookeeper-13.8.7
+    app.kubernetes.io/component: zookeeper
+    role: zookeeper
+automountServiceAccountToken: false
+
+---
+# Source: dremio/templates/coordinator/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-dremio-coordinator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: coordinator
+    app: dremio-coordinator
+automountServiceAccountToken: false
+
+---
+# Source: dremio/templates/executor/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-dremio-executor-default
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: executor
+    engine: default
+automountServiceAccountToken: false
+---
+# Source: dremio/templates/master-coordinator/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-dremio-master-coordinator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: master-coordinator
+    app: dremio-coordinator
+automountServiceAccountToken: false
+
+---
+# Source: dremio/charts/minio/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-minio
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/component: minio
+    app.kubernetes.io/part-of: minio
+type: Opaque
+data:
+  root-user: "YWRtaW4="
+  root-password: "b01QWmVmYXc2Uw=="
+
+---
+# Source: dremio/charts/minio/templates/tls-secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-minio-ca-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/part-of: minio
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSURFVENDQWZtZ0F3SUJBZ0lRU2dwaU1saXg0Yi9tdmVFd2d1V3IrekFOQmdrcWhraUc5dzBCQVFzRkFEQVQKTVJFd0R3WURWUVFERXdodGFXNXBieTFqWVRBZUZ3MHlOakV4TVRZd09URXdNekphRncweU56RXhNVFl3T1RFdwpNekphTUJNeEVUQVBCZ05WQkFNVENHMXBibWx2TFdOaE1JSUJJakFOQmdrcWhraUc5dzBCQVFFRkFBT0NBUThBCk1JSUJDZ0tDQVFFQXozTU1HTk5XMDl1eSt2c3M5NU52RE9sOW9zQkQ3ZHFseHVJVXZqVEFROGdIV2RXSHBQSTgKMDFZSGk5OE9PSFQxeVBuZ2dmOWFKV1lBN2k0alN0bThncUZscjhuNlN4bFNOb3BrNDJtVU0ycUVXelMxUXdvYgpvbkpRZ1JNMStWajlNM1ZHZ3plSzY5TnZ2QnovSnVEeW1OM28xNWM2Zm5seWJUTHc4Tm9BU29iSkxyZk85OFVFCitMYm1LblI4ZjRTU3dtZkhITXRlWVNlTVNjVklibG9FcXpGZ3F6RXp2cFF3SDFxcjBGVlEzVjFHajZyM0h5NisKdWJEQ0xNdElhS0xOSzhyYytlRXlWcHFvc0hoZS9TTlF3TFd4eFI1UEd0T25jYkdRZk00R1dOOGRXUmVRa3FnbAo3TGdrYlhFRlpVeGwxTzJ0RFM3aVNHYUtlOEU2SEs4VzBRSURBUUFCbzJFd1h6QU9CZ05WSFE4QkFmOEVCQU1DCkFxUXdIUVlEVlIwbEJCWXdGQVlJS3dZQkJRVUhBd0VHQ0NzR0FRVUZCd01DTUE4R0ExVWRFd0VCL3dRRk1BTUIKQWY4d0hRWURWUjBPQkJZRUZKT1d0eVBZUERZRmRiTWhFQUdNbENub203cXdNQTBHQ1NxR1NJYjNEUUVCQ3dVQQpBNElCQVFBWmQrOFhpUUFHbFJhUW9VL0RRZWY1NVBEWUhZUGR6NDF6R0pGbVNKc20wZWF0a2YvNDVneXhBNURnClE0VVJtRWtNU0syQ3VYYmJTZEJwQytuOFhKRmZrZG45TzJjK3NpTDl1SWlEWHNnb3hYcVF0VXJ1ZU9nVXgrbHYKOUVRMzA3dVhRakpxU21FcWJ6ZEFVWC92WkVBUmtWc0pZZWF2UjkxT3d4VzVzZWc1RllJNFUwdHNHejcrTEpGTApFZW1BblNsRzVBWGVtdnFXaEpYS0F3Y0JyandJT25hREVKaVBlL1hBcG9CdjV1RjRRZ1o3Y3B3SXpnWmxzajdSCmUvby9tTUlrL0xLR0ZKTDV2MFlQV2tUQnJ1bitXc084K0QxZnZRbUd1dWVyWkdsSXhFazBBRHE0dXlzMGNHSVEKanVUbFdFMjh5NzYwbWVPZFFodGRFYUtpZ0xKcwotLS0tLUVORCBDRVJUSUZJQ0FURS0tLS0tCg==
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFb3dJQkFBS0NBUUVBejNNTUdOTlcwOXV5K3Zzczk1TnZET2w5b3NCRDdkcWx4dUlVdmpUQVE4Z0hXZFdICnBQSTgwMVlIaTk4T09IVDF5UG5nZ2Y5YUpXWUE3aTRqU3RtOGdxRmxyOG42U3hsU05vcGs0Mm1VTTJxRVd6UzEKUXdvYm9uSlFnUk0xK1ZqOU0zVkdnemVLNjlOdnZCei9KdUR5bU4zbzE1YzZmbmx5YlRMdzhOb0FTb2JKTHJmTwo5OFVFK0xibUtuUjhmNFNTd21mSEhNdGVZU2VNU2NWSWJsb0VxekZncXpFenZwUXdIMXFyMEZWUTNWMUdqNnIzCkh5Nit1YkRDTE10SWFLTE5LOHJjK2VFeVZwcW9zSGhlL1NOUXdMV3h4UjVQR3RPbmNiR1FmTTRHV044ZFdSZVEKa3FnbDdMZ2tiWEVGWlV4bDFPMnREUzdpU0dhS2U4RTZISzhXMFFJREFRQUJBb0lCQUVjQ1NYVEIrcW1nUFY2ZAoxYUdWTE9FTmwzeTdOVVZZbjRBNWFRSkdpajFwWGVMSkxab3ZkTlNlVVF6MnVDWnBHcXpGbzZ5NzNINktzT3pXCmpDd1Y1ZW9ORndLYUwzdS9XaDNqTjIrRWR6ODJTY0h5ZzgxRHkzdktoM1gzUG5Wd21aTWdwSmRMenRpMFVqM2cKNnhIQzFDZXhaZjlOKzY3SklYcnhnZm5mbFZQc3UyYkQ3Y2RIcUtLMk52ZmtrbCtBUUR6ZmdNNWlDRHNrUlNhOQorWUkxdUNGQ0tmcjhJVGVFdkpFd2dob045MUZHWE5HaFVYeXdYS2lxVEFmQkpYUUQzdjJsa2VDZS92c1Y0R3NRCi85QlBhcXdUaHNKNTBKK3VMSDBUMUFyamRYUEo4M0pKTlN4WDhlMHhPK1BRR1lERnBNSitMeXVUenFnWk9VQ1UKSWRVbk1DVUNnWUVBN0JhUit4aDBNV1c3Z3YzdG91VWJBZVlSZmxjNkVNbmxaOFVMODFWNWZaSHJSeWoxSHVYZQpVQUNVQXVNallkOFY5bXgwNFdJN1BGMU04QzBZdk5hNlBKVDRsOElHendvNFFLUWNIYkJ5eGs3Qnp5aG5jL29CCjY0Q2lYRUwwa2FPd0hMWG1rdDFoR1orZ2pyWFZMTy9zTXBtNzFBWmZNaW1CdmR3Szd2OUttLzhDZ1lFQTRQSWgKcFF3b3NUaDBScHZzRktoL3IxRTRJR3ZMQ2lKTEpLZSt4ZUNqSnNMS3l2aW5QRTBOeW1wNEo3Ri8xbUFYcUEzSApSb0FkNlU1YW5VOWxLT0VVWFBIdExGOWloZmRrS0hsWmJTUFlJOHB0QUFVdXNKRnV6YjI1eGpKdi92Vlk2a3BnCnFnVDI2VjVBNnROWjB5MGpQbXl6RnZ2WVIwSlVJT0VRRm4zdmpTOENnWUFmdXNqVDNtMS9WaFRsZmdzNklXQ0gKMk12eEZ2Z08yWk9qWnJBOGUvaGdFQVIzQStJdHpPY2NDWGZiQzN2dDQzV29NTnRranpjMjNiTkJkRTRtMHhVawpuMERwNUlIVndhSGR6akNaTE9YQUVVV3ErZHN0a3lRKzZvTG5zM2Y3T3V5b2J5b1dBdnJSM3NwTlk5TEt2MVFYCldPSU5sTzJtYUQydnJxc3BnOVliTVFLQmdRQ29rcXZGL1RPdGc2b1hsQmU2YjMrb2lZd3ZON2lqOG9rdmdnb0UKVGxEVjVscUUrd3lRc3dubnJCdzVXdHA3YysybWdoVFpiMzk2N0w0WmIzdFd4RDQzWFJHcEZCNUlXTm9WUHNOVwpkK3NzL3pEcU4vZ0NXQ3FhUWxrcS8zZFFzTnFlVVhqWlVQa2NjQWJrTTlqMzJiYTB2RThGcFZ3eUlySGJKZTZoCmZHVDkvd0tCZ0h0NW1pT1JZUEtHNS9xeitYYm5xalk5cmpHTFNlSEF6NEZIZGpGTEtpZnNRSG1rR0xZUGU0bHoKYlhVOFp4ekptbXl2LzBFeGtHSW05RXduUk4ydDFySGY1STJuTDJlbnZLT0xPUC85NkFZQVhnZ1R0VXJuRDhYcQpER2FkdHFObzM3L0lxR056allFcDdjeHFudkNRZHJScGI5MDJSS0xxT1RRcVJSZXVRUU1mCi0tLS0tRU5EIFJTQSBQUklWQVRFIEtFWS0tLS0tCg==
+
+---
+# Source: dremio/charts/minio/templates/tls-secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-minio-crt
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/component: minio
+    app.kubernetes.io/part-of: minio
+type: kubernetes.io/tls
+data:
+  tls.crt: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUR4ekNDQXErZ0F3SUJBZ0lSQU5VY2FNMDhSNDV2eWlPb0NRL1daNlV3RFFZSktvWklodmNOQVFFTEJRQXcKRXpFUk1BOEdBMVVFQXhNSWJXbHVhVzh0WTJFd0hoY05Nall4TVRFMk1Ea3hNRE15V2hjTk1qY3hNVEUyTURreApNRE15V2pBVE1SRXdEd1lEVlFRREV3aHJlQzF0YVc1cGJ6Q0NBU0l3RFFZSktvWklodmNOQVFFQkJRQURnZ0VQCkFEQ0NBUW9DZ2dFQkFQbUtPNXYra3pNSU5LZnlRcFRCUmQxcGZ2Y2tyL3RmK0dFOWQ5elNBV3QxVEkrc09kVEcKbWpGRGRFanpKMEpLMXY2YWhCcURRYzFaYUcxU1UzazlFeXp3MmJ6TW9HSCtpV056RmtXU0d5a2pkK1EwVXB5RgpSbDQ1UzFDbkMwMUNtZmhhMHp5aGcwVW52eDlLUktUbVkzMFJZR0pBNmFmWndqbGF0UGJiZnVoc0xXWWVqajFZCktpKzlPaHNWS25pb0llNnBLemJrSkNmNkp0TWtOSHdpY2xRT1JuNmlLZjU3RmRXQ0J3WW9jc1ZTNE54aFNUYkgKVkF4UnBGeGtod3VuZnpqTHM1N1FXNjI0bUFpdENROFB3V3pJVDFoS2xtUzFreU1ua0lMMU53TEFxNTFxdDNESgpCRis1S0xWYWxMcW9GSUlaWGZxNlZ1anVCTENBL1d2QWZBa0NBd0VBQWFPQ0FSUXdnZ0VRTUE0R0ExVWREd0VCCi93UUVBd0lGb0RBZEJnTlZIU1VFRmpBVUJnZ3JCZ0VGQlFjREFRWUlLd1lCQlFVSEF3SXdEQVlEVlIwVEFRSC8KQkFJd0FEQWZCZ05WSFNNRUdEQVdnQlNUbHJjajJEdzJCWFd6SVJBQmpKUXA2SnU2c0RDQnJ3WURWUjBSQklHbgpNSUdrZ2lncUxtdDRMVzFwYm1sdkxXaGxZV1JzWlhOekxtdDRMbk4yWXk1amJIVnpkR1Z5TG14dlkyRnNnaVpyCmVDMXRhVzVwYnkxb1pXRmtiR1Z6Y3k1cmVDNXpkbU11WTJ4MWMzUmxjaTVzYjJOaGJJSVJhM2d0YldsdWFXOHQKYUdWaFpHeGxjM09DSFd0NExXMXBibWx2TG10NExuTjJZeTVqYkhWemRHVnlMbXh2WTJGc2dnaHJlQzF0YVc1cApiNElKTVRJM0xqQXVNQzR4Z2dsc2IyTmhiR2h2YzNRd0RRWUpLb1pJaHZjTkFRRUxCUUFEZ2dFQkFJajREQkZvClp5SU5CREZyQnFia1NabFBERERYUE1DS1ltcDVxWGZNWTFjTnZkTjVaNFI0eUU3b2pkSFl4KzkzZy9NYXR0SXUKclovdGlIMnUyVGxmSFBkb0dOT3VMUEZ1Q3RxeEYxd0dueW5JQS9laVpEN1hCN0hzOWIvcWdxZ0NvRDRodTRURApzWWxzMTJobVZKcVJqMWk0Z1A2Mkxja2ZGZlN3OGd3MWszKzJUYStJbG5GcHg0ZTlTNjE1V1V1K1g2MlpxSDVLClMybk1lRlRDWGw2Nm0wdUU4K3htekxDNVdtMXBzcy9JQ0VlS1dlT24rb3JCdDZOUXhwSW80TGNEZnVXWHlxamEKdTdpNlpXZUlGT2ZXVnFWclh3ZnV5SjRoekVMdzJXWkN4Vk8yWElXdEl5TDQxL2hJUFlWWXN4SldiRWRSa3FGUApFR3dYTkhCTzhXS3dON1k9Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K
+  tls.key: LS0tLS1CRUdJTiBSU0EgUFJJVkFURSBLRVktLS0tLQpNSUlFcEFJQkFBS0NBUUVBK1lvN20vNlRNd2cwcC9KQ2xNRkYzV2wrOXlTdisxLzRZVDEzM05JQmEzVk1qNnc1CjFNYWFNVU4wU1BNblFrclcvcHFFR29OQnpWbG9iVkpUZVQwVExQRFp2TXlnWWY2SlkzTVdSWkliS1NOMzVEUlMKbklWR1hqbExVS2NMVFVLWitGclRQS0dEUlNlL0gwcEVwT1pqZlJGZ1lrRHBwOW5DT1ZxMDl0dCs2R3d0Wmg2TwpQVmdxTDcwNkd4VXFlS2doN3Frck51UWtKL29tMHlRMGZDSnlWQTVHZnFJcC9uc1YxWUlIQmloeXhWTGczR0ZKCk5zZFVERkdrWEdTSEM2ZC9PTXV6bnRCYnJiaVlDSzBKRHcvQmJNaFBXRXFXWkxXVEl5ZVFndlUzQXNDcm5XcTMKY01rRVg3a290VnFVdXFnVWdobGQrcnBXNk80RXNJRDlhOEI4Q1FJREFRQUJBb0lCQUE4Y2s1Q05MMXRKQXR0UgpyeGs5eGptUGFlRW5kUjBXbklmUy9WWUlzeUFHY3h6NytFS1hOQkd1WVd4MjgzSEJPQkJJN2pBVWpoZW16dklQClRacW1tOWNyendtQlNmbitZT1JIWWJWbUl3MFVnaVVhOEE2bVdZVVNQUVdYSUJ0TktibTBMY3NSckFSOVVNYVkKR2tvOEtscGE4SzA3c3E5QTMxRkVrSnc1QWpUUFhhaUlMVGEyOGFwZi9zY21oWTIxUTBldUh2cDdsL1VwWm5GSAp3d2VtZHpGSkhzbjNtdkErNkcxZkFxb1R0dk9Wa2NQRHlNNHZVclNuRWZDeldGVWg1cEhXcU5zWlFMbG9McE9uCmpiZHR6emlhaW5Vc0UwMWNadmhxS2lNeFBDbWZJRE1yWWxRVFRWOVlsaGl5bFFkdndiN1RmSTc1WkVFbXFJSkgKWW1Rd0orTUNnWUVBL05WMDRZaDAxSVB4aWU4SzhnUWRRWlRVNmJuWlJIR0lIZjV4dTR2MXc3WDBnTmYrTlFBcwpTQWJiaEZMOTRZME9MTHROekdMNUM0emNXS1NVUmJlTjg1Zys4RWdJbVZ3VFh3MHd1a0RQUkJNY1ZrdjRHTU50CndrQXJuQ1BWWGRXcTNObUlOZm1qb3VJVDU0Yk14MDVYSUpGcVd4RmxsVElpUERiUmF1ZVMzQWNDZ1lFQS9LbzMKZmhHSEYrY0JCSm9sY1Ewa1FjUzZEcVlFRVdqdEd0TXAzZFlZMS9pWHIrRkpFc0M4Unl1MGhQRlFXSkVLeFZ1UgpleTRPWHFiWTYzbXlZUGdIZkRwSWpuK3A4QXZOdEQvbXdyRVNXZEd6UWZ6Wk40VGFocUhQQlIvQTQrellJck9zCjJsYi9HZmhWWk5veDdqQ0tQMjV2dDgzdkoxMHR5Ui9hZGUvSkEyOENnWUVBcnpXZFVjMm1hTDhtMjFkMFZsTFQKazJiNFJTQXRtR2kwMDFSSXJKZEpNTjhmR1VxVk4xVnZXbHFtTlFUdU95ZnM4c0s2SHpGWE5OSGd3TzBNYzJQSQpVMDdtRHMxY2FDcU9vZ2dhQkhoMUtjKzBpM2tKN045QmFLUGZsTXlnUis2U0FZb2VBb21GQkpOM0I3TTZwY044ClRXMTRMclBYbVpTc2ROM29NaFZZaUhFQ2dZRUE4T3p1bFV2cFlhVm9seGJWZFFOdSt6ZTNvcGd6Y05aNG9RZVIKK0hKYXBqWHBqbEJuK1hYSEVxWmVNQlphNHRrTFNEMlViN3p1L3RwaUpjZVpqRlYxN2NNMXhJdC9ZK0lkZUM4bQp2NmRSTkV4OWZnSzRyZlFFM0RRV3ozQUQ0bExKbGUxMmVZeFRIRlJzT1FyR2FiWG5YYXpVNHBOLzVDMDVwM3EwCk9aazRPQWtDZ1lBbHNoZlBydFZuejNXSThxcVhFZkJ2WXlCVzlDVkYzWEw0cjh5STBrMktJRVRrUHNJRlZMa1QKaW9NQmNQc25MQno2Tmg4clZaWGVTbUVydlY5RmtqeHJMQ0kyUlZUMnAvUFpJeWVuU2V6dktUSldBR2JJQ1dsZQozSzlTU29wbjhkSUkvRFlFalJuTEtMUHdzVnd4dDRhKzN0aEJVL1FMNFNaV2g1ZWFkaVpPRmc9PQotLS0tLUVORCBSU0EgUFJJVkFURSBLRVktLS0tLQo=
+
+---
+# Source: dremio/templates/secret-core-site.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-dremio-core-site
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+stringData:
+  core-site.xml: |
+    <?xml version="1.0"?>
+    <configuration>
+      <property>
+        <name>fs.dremioS3.impl</name>
+        <description>The FileSystem implementation. Must be set to com.dremio.plugins.s3.store.S3FileSystem</description>
+        <value>com.dremio.plugins.s3.store.S3FileSystem</value>
+      </property>
+      <property>
+          <name>fs.s3a.connection.ssl.enabled</name>
+          <description>Value can either be true or false, set to true to use SSL with a secure Minio server.</description>
+          <value>true</value>
+      </property>
+      <property>
+        <name>fs.s3a.aws.credentials.provider</name>
+        <description>The credential provider type.</description>
+        <value>org.apache.hadoop.fs.s3a.SimpleAWSCredentialsProvider</value>
+      </property>
+      <property>
+        <name>fs.s3a.access.key</name>
+        <description>AWS access key ID.</description>
+        <value>{{ DREMIO_AWS_ACCESS_KEY_ID }}</value>
+      </property>
+      <property>
+        <name>fs.s3a.secret.key</name>
+        <description>AWS secret key.</description>
+        <value>{{ DREMIO_AWS_SECRET_ACCESS_KEY }}</value>
+      </property>
+      <property>
+        <name>fs.s3a.endpoint</name>
+        <value>kx-minio:9000</value>
+      </property>
+      <property>
+        <name>fs.s3a.path.style.access</name>
+        <value>true</value>
+      </property>
+      <property>
+        <name>dremio.s3.compat</name>
+        <value>true</value>
+      </property>
+    </configuration>
+---
+# Source: dremio/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-dremio
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app: dremio-coordinator
+type: Opaque
+data:
+  dremio-password: "a09aa0JrTnBLUg=="
+
+---
+# Source: dremio/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-dremio-tls-pass
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app: dremio-coordinator
+type: Opaque
+data:
+  keystore-password: "a1l4RU9WQ2hSbA=="
+
+---
+# Source: dremio/charts/minio/templates/provisioning/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-minio-provisioning
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/component: provisioning
+    app.kubernetes.io/part-of: minio
+data:
+
+---
+# Source: dremio/charts/zookeeper/templates/scripts-configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-zookeeper-scripts
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zookeeper
+    app.kubernetes.io/version: 3.9.3
+    helm.sh/chart: zookeeper-13.8.7
+    app.kubernetes.io/component: zookeeper
+data:
+  init-certs.sh: |-
+    #!/bin/bash
+  setup.sh: |-
+    #!/bin/bash
+
+    # Execute entrypoint as usual after obtaining ZOO_SERVER_ID
+    # check ZOO_SERVER_ID in persistent volume via myid
+    # if not present, set based on POD hostname
+    if [[ -f "/bitnami/zookeeper/data/myid" ]]; then
+        export ZOO_SERVER_ID="$(cat /bitnami/zookeeper/data/myid)"
+    else
+        HOSTNAME="$(hostname -s)"
+        if [[ $HOSTNAME =~ (.*)-([0-9]+)$ ]]; then
+            ORD=${BASH_REMATCH[2]}
+            export ZOO_SERVER_ID="$((ORD + 1 ))"
+        else
+            echo "Failed to get index from hostname $HOSTNAME"
+            exit 1
+        fi
+    fi
+    exec /entrypoint.sh /run.sh
+
+---
+# Source: dremio/templates/coordinator/configmap-dremio-conf.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-dremio-coordinator-dremio-conf
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: coordinator
+    app: dremio-coordinator
+data:
+  dremio.conf: |
+    
+    paths.dist: "dremioS3://dremio/dremio"
+    paths.local: "/bitnami/dremio/data"
+    services.conduit.port: 45679
+    services.coordinator.client-endpoint.port: 31010
+    services.coordinator.enabled: true
+    services.coordinator.master.embedded-zookeeper.enabled: false
+    services.coordinator.master.enabled: false
+    services.coordinator.web.port: 9047
+    services.executor.enabled: false
+    services.fabric.port: 45678
+    services.flight.port: 32010
+    services.web-admin.host: "{{ POD_IP }}"
+    services.web-admin.port: 44349
+    zookeeper: "kx-zookeeper-0.kx-zookeeper-headless.kx.svc:2181"
+
+---
+# Source: dremio/templates/executor/configmap-dremio-conf.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-dremio-executor-default-dremio-conf
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: executor
+    engine: default
+data:
+  dremio.conf: |
+    
+    paths.dist: "dremioS3://dremio/dremio"
+    paths.local: "/bitnami/dremio/data"
+    services.conduit.port: 45679
+    services.coordinator.client-endpoint.port: 31010
+    services.coordinator.enabled: false
+    services.coordinator.master.embedded-zookeeper.enabled: false
+    services.coordinator.master.enabled: false
+    services.coordinator.web.port: 9047
+    services.executor.enabled: true
+    services.fabric.port: 45678
+    services.flight.port: 32010
+    services.node-tag: "default"
+    services.web-admin.host: "{{ POD_IP }}"
+    services.web-admin.port: 44349
+    zookeeper: "kx-zookeeper-0.kx-zookeeper-headless.kx.svc:2181"
+---
+# Source: dremio/templates/master-coordinator/configmap-dremio-conf.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-dremio-master-coordinator-dremio-conf
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: master-coordinator
+    app: dremio-coordinator
+data:
+  dremio.conf: |
+    
+    paths.dist: "dremioS3://dremio/dremio"
+    paths.local: "/bitnami/dremio/data"
+    services.conduit.port: 45679
+    services.coordinator.client-endpoint.port: 31010
+    services.coordinator.enabled: true
+    services.coordinator.master.embedded-zookeeper.enabled: false
+    services.coordinator.master.enabled: true
+    services.coordinator.web.port: 9047
+    services.executor.enabled: false
+    services.fabric.port: 45678
+    services.flight.port: 32010
+    services.web-admin.host: "{{ POD_IP }}"
+    services.web-admin.port: 44349
+    zookeeper: "kx-zookeeper-0.kx-zookeeper-headless.kx.svc:2181"
+
+---
+# Source: dremio/charts/minio/templates/pvc.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: kx-minio
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/component: minio
+    app.kubernetes.io/part-of: minio
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "8Gi"
+  
+
+---
+# Source: dremio/templates/master-coordinator/pvc.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: kx-dremio-master-coordinator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: master-coordinator
+    app: dremio-coordinator
+  annotations:
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "8Gi"
+  
+---
+# Source: dremio/charts/minio/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-minio
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/component: minio
+    app.kubernetes.io/part-of: minio
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: "Cluster"
+  ports:
+    - name: tcp-api
+      port: 9000
+      targetPort: api
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/component: minio
+    app.kubernetes.io/part-of: minio
+
+---
+# Source: dremio/charts/zookeeper/templates/svc-headless.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-zookeeper-headless
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zookeeper
+    app.kubernetes.io/version: 3.9.3
+    helm.sh/chart: zookeeper-13.8.7
+    app.kubernetes.io/component: zookeeper
+spec:
+  type: ClusterIP
+  clusterIP: None
+  publishNotReadyAddresses: true
+  ports:
+    - name: tcp-client
+      port: 2181
+      targetPort: client
+    - name: tcp-follower
+      port: 2888
+      targetPort: follower
+    - name: tcp-election
+      port: 3888
+      targetPort: election
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: zookeeper
+    app.kubernetes.io/component: zookeeper
+
+---
+# Source: dremio/charts/zookeeper/templates/svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-zookeeper
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zookeeper
+    app.kubernetes.io/version: 3.9.3
+    helm.sh/chart: zookeeper-13.8.7
+    app.kubernetes.io/component: zookeeper
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: tcp-client
+      port: 2181
+      targetPort: client
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: zookeeper
+    app.kubernetes.io/component: zookeeper
+
+---
+# Source: dremio/templates/headless-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-dremio-headless
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+spec:
+  type: ClusterIP
+  publishNotReadyAddresses: true
+  clusterIP: None
+  ports:
+    - name: http-web
+      port: 9047
+      targetPort: web
+      protocol: TCP
+    - name: tcp-client
+      port: 31010
+      targetPort: client
+      protocol: TCP
+    - name: tcp-flight
+      port: 32010
+      targetPort: flight
+      protocol: TCP
+    - name: tcp-fabric
+      port: 45678
+      targetPort: fabric
+      protocol: TCP
+    - name: tcp-conduit
+      port: 45679
+      targetPort: conduit
+      protocol: TCP
+    - name: tcp-liveness
+      port: 44349
+      targetPort: conduit
+      protocol: TCP
+    - name: tcp-jmx
+      port: 50000
+      targetPort: jmx
+      protocol: TCP
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/part-of: dremio
+
+---
+# Source: dremio/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-dremio
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app: dremio-coordinator
+spec:
+  type: LoadBalancer
+  sessionAffinity: None
+  externalTrafficPolicy: "Cluster"
+  ports:
+    - name: http-web
+      port: 9047
+      targetPort: web
+    - name: tcp-client
+      port: 31010
+      targetPort: client
+    - name: tcp-flight
+      port: 32010
+      targetPort: flight
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: dremio
+    app: dremio-coordinator
+
+---
+# Source: dremio/charts/minio/templates/application.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-minio
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/component: minio
+    app.kubernetes.io/part-of: minio
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: minio
+      app.kubernetes.io/component: minio
+      app.kubernetes.io/part-of: minio
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: minio
+        app.kubernetes.io/version: 2025.7.23
+        helm.sh/chart: minio-17.0.21
+        app.kubernetes.io/component: minio
+        app.kubernetes.io/part-of: minio
+      annotations:
+        checksum/credentials-secret: 439cc49fd388fab2e65cb5ec700df58628a139acdc1f65a3ed152ba02760a8db
+    spec:
+      
+      serviceAccountName: kx-minio
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: minio
+                    app.kubernetes.io/component: minio
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      automountServiceAccountToken: false
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+      containers:
+        - name: minio
+          image: docker.io/bitnami/minio:2025.7.23-debian-12-r3
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: MINIO_DISTRIBUTED_MODE_ENABLED
+              value: "no"
+            - name: MINIO_SCHEME
+              value: "https"
+            - name: MINIO_FORCE_NEW_KEYS
+              value: "no"
+            - name: MINIO_ROOT_USER_FILE
+              value: /opt/bitnami/minio/secrets/root-user
+            - name: MINIO_ROOT_PASSWORD_FILE
+              value: /opt/bitnami/minio/secrets/root-password
+            - name: MINIO_SKIP_CLIENT
+              value: "no"
+            - name: MINIO_DEFAULT_BUCKETS
+              value: dremio
+            - name: MINIO_API_PORT_NUMBER
+              value: "9000"
+            - name: MINIO_BROWSER
+              value: "off"
+            - name: MINIO_PROMETHEUS_AUTH_TYPE
+              value: "public"
+            - name: MINIO_DATA_DIR
+              value: "/bitnami/minio/data"
+          ports:
+            - name: api
+              containerPort: 9000
+          livenessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: api
+              scheme: "HTTPS"
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 5
+          readinessProbe:
+            tcpSocket:
+              port: api
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 1
+            successThreshold: 1
+            failureThreshold: 5
+          resources:
+            limits:
+              cpu: 375m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/minio/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /.mc
+              subPath: app-mc-dir
+            - name: minio-credentials
+              mountPath: /opt/bitnami/minio/secrets/
+            - name: tls-certs
+              mountPath: /certs
+              readOnly: true
+            - name: data
+              mountPath: /bitnami/minio/data
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: minio-credentials
+          secret:
+            secretName: kx-minio
+        - name: tls-certs
+          projected:
+            sources:
+              - secret:
+                  name: kx-minio-ca-crt
+                  items:
+                    - key: tls.crt
+                      path: CAs/public.crt
+              - secret:
+                  name: kx-minio-crt
+                  items:
+                    - key: tls.crt
+                      path: public.crt
+                    - key: tls.key
+                      path: private.key
+        - name: data
+          persistentVolumeClaim:
+            claimName: kx-minio
+
+---
+# Source: dremio/charts/zookeeper/templates/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-zookeeper
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: zookeeper
+    app.kubernetes.io/version: 3.9.3
+    helm.sh/chart: zookeeper-13.8.7
+    app.kubernetes.io/component: zookeeper
+    role: zookeeper
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: zookeeper
+      app.kubernetes.io/component: zookeeper
+  serviceName: kx-zookeeper-headless
+  updateStrategy:
+    rollingUpdate: {}
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: zookeeper
+        app.kubernetes.io/version: 3.9.3
+        helm.sh/chart: zookeeper-13.8.7
+        app.kubernetes.io/component: zookeeper
+    spec:
+      enableServiceLinks: true
+      serviceAccountName: kx-zookeeper
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: zookeeper
+                    app.kubernetes.io/component: zookeeper
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+      containers:
+        - name: zookeeper
+          image: docker.io/bitnami/zookeeper:3.9.3-debian-12-r21
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /scripts/setup.sh
+          resources:
+            limits:
+              cpu: 375m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: ZOO_DATA_LOG_DIR
+              value: ""
+            - name: ZOO_PORT_NUMBER
+              value: "2181"
+            - name: ZOO_TICK_TIME
+              value: "2000"
+            - name: ZOO_INIT_LIMIT
+              value: "10"
+            - name: ZOO_SYNC_LIMIT
+              value: "5"
+            - name: ZOO_PRE_ALLOC_SIZE
+              value: "65536"
+            - name: ZOO_SNAPCOUNT
+              value: "100000"
+            - name: ZOO_MAX_CLIENT_CNXNS
+              value: "60"
+            - name: ZOO_4LW_COMMANDS_WHITELIST
+              value: "srvr, mntr, ruok"
+            - name: ZOO_LISTEN_ALLIPS_ENABLED
+              value: "no"
+            - name: ZOO_AUTOPURGE_INTERVAL
+              value: "1"
+            - name: ZOO_AUTOPURGE_RETAIN_COUNT
+              value: "10"
+            - name: ZOO_MAX_SESSION_TIMEOUT
+              value: "40000"
+            - name: ZOO_SERVERS
+              value: kx-zookeeper-0.kx-zookeeper-headless.kx.svc.cluster.local:2888:3888::1 
+            - name: ZOO_ENABLE_AUTH
+              value: "no"
+            - name: ZOO_ENABLE_QUORUM_AUTH
+              value: "no"
+            - name: ZOO_HEAP_SIZE
+              value: "1024"
+            - name: ZOO_LOG_LEVEL
+              value: "ERROR"
+            - name: ALLOW_ANONYMOUS_LOGIN
+              value: "yes"
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  apiVersion: v1
+                  fieldPath: metadata.name
+            - name: ZOO_ADMIN_SERVER_PORT_NUMBER
+              value: "8080"
+          ports:
+            - name: client
+              containerPort: 2181
+            - name: http-admin
+              containerPort: 8080
+          livenessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            exec:
+              command:
+                - /bin/bash
+                - -ec
+                - ZOO_HC_TIMEOUT=3 /opt/bitnami/scripts/zookeeper/healthcheck.sh
+          readinessProbe:
+            failureThreshold: 6
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            exec:
+              command:
+                - /bin/bash
+                - -ec
+                - ZOO_HC_TIMEOUT=2 /opt/bitnami/scripts/zookeeper/healthcheck.sh
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/zookeeper/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/zookeeper/logs
+              subPath: app-logs-dir
+            - name: scripts
+              mountPath: /scripts/setup.sh
+              subPath: setup.sh
+            - name: data
+              mountPath: /bitnami/zookeeper
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: scripts
+          configMap:
+            name: kx-zookeeper-scripts
+            defaultMode: 493
+  volumeClaimTemplates:
+    - apiVersion: v1
+      kind: PersistentVolumeClaim
+      metadata:
+        name: data
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"
+        
+
+---
+# Source: dremio/templates/coordinator/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-dremio-coordinator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: coordinator
+    app: dremio-coordinator
+spec:
+  replicas: 1
+  podManagementPolicy: "OrderedReady"
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: dremio
+      app.kubernetes.io/part-of: dremio
+      app.kubernetes.io/component: coordinator
+      app: dremio-coordinator
+  serviceName: kx-dremio-headless
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/dremio-conf-cm: ab2dca275e11c7d3fc2f738f5a409d2f2a855a3601f63409aedf66066a3fb123
+        checksum/dremio-conf-secret: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+        checksum/core-site-secret: baed4b2de6946252390808cd6fbb5ae95e32c340ca5378a1badff98a90ed5713
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: dremio
+        app.kubernetes.io/version: 26.0.0
+        helm.sh/chart: dremio-3.0.13
+        app.kubernetes.io/part-of: dremio
+        app.kubernetes.io/component: coordinator
+        app: dremio-coordinator
+    spec:
+      
+      serviceAccountName: kx-dremio-coordinator
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: dremio
+                    app.kubernetes.io/component: coordinator
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: copy-default-conf
+          image: docker.io/bitnami/dremio:26.0.0-debian-12-r5
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              set -e
+              echo "Copying configuration files from /opt/bitnami/dremio/conf to empty-dir volume"
+              # First copy the default configuration files so we can fully replace the folder
+        
+              cp /opt/bitnami/dremio/conf/* /bitnami/dremio/conf/
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /bitnami/dremio/conf
+              subPath: app-conf-dir
+        - name: wait-for-s3
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              retry_while() {
+                  local -r cmd="${1:?cmd is missing}"
+                  local -r retries="${2:-12}"
+                  local -r sleep_time="${3:-5}"
+                  local return_value=1
+        
+                  read -r -a command <<< "$cmd"
+                  for ((i = 1 ; i <= retries ; i+=1 )); do
+                      "${command[@]}" && return_value=0 && break
+                      sleep "$sleep_time"
+                  done
+                  return $return_value
+              }
+        
+              check_s3() {
+                  local -r s3_host="${1:-?missing s3}"
+                  if curl -k --max-time 5 "${s3_host}" | grep "RequestId"; then
+                      return 0
+                  else
+                      return 1
+                  fi
+              }
+        
+              host=https://kx-minio:9000
+        
+              echo "Checking connection to $host"
+              if retry_while "check_s3 $host"; then
+                  echo "Connected to $host"
+              else
+                  echo "Error connecting to $host"
+                  exit 1
+              fi
+        
+              echo "Connection success"
+              exit 0
+        - name: wait-for-zookeeper
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              retry_while() {
+                  local -r cmd="${1:?cmd is missing}"
+                  local -r retries="${2:-12}"
+                  local -r sleep_time="${3:-5}"
+                  local return_value=1
+        
+                  read -r -a command <<< "$cmd"
+                  for ((i = 1 ; i <= retries ; i+=1 )); do
+                      "${command[@]}" && return_value=0 && break
+                      sleep "$sleep_time"
+                  done
+                  return $return_value
+              }
+        
+              zookeeper_hosts=(
+                  "kx-zookeeper"
+              )
+        
+              check_zookeeper() {
+                  local -r zookeeper_host="${1:-?missing zookeeper}"
+                  if wait-for-port --timeout=5 --host=${zookeeper_host} --state=inuse 2181; then
+                      return 0
+                  else
+                      return 1
+                  fi
+              }
+        
+              for host in "${zookeeper_hosts[@]}"; do
+                  echo "Checking connection to $host"
+                  if retry_while "check_zookeeper $host"; then
+                      echo "Connected to $host"
+                  else
+                      echo "Error connecting to $host"
+                      exit 1
+                  fi
+              done
+        
+              echo "Connection success"
+              exit 0
+        - name: wait-for-master-coordinator
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              retry_while() {
+                  local -r cmd="${1:?cmd is missing}"
+                  local -r retries="${2:-12}"
+                  local -r sleep_time="${3:-5}"
+                  local return_value=1
+        
+                  read -r -a command <<< "$cmd"
+                  for ((i = 1 ; i <= retries ; i+=1 )); do
+                      "${command[@]}" && return_value=0 && break
+                      sleep "$sleep_time"
+                  done
+                  return $return_value
+              }
+        
+              check_master_coordinator() {
+                  local -r master_coordinator_host="${1:-?missing master_coordinator}"
+                  if curl -k --max-time 5 "${master_coordinator_host}" | grep dremio; then
+                      return 0
+                  else
+                      return 1
+                  fi
+              }
+        
+              host="http://kx-dremio-master-coordinator-0.kx-dremio-headless:9047"
+        
+              echo "Checking connection to $host"
+              if retry_while "check_master_coordinator $host"; then
+                  echo "Connected to $host"
+              else
+                  echo "Error connecting to $host"
+                  exit 1
+              fi
+        
+              echo "Connection success"
+              exit 0
+        # This init container renders and merges the Dremio configuration files.
+        # We need to use a volume because we're working with ReadOnlyRootFilesystem
+        - name: generate-conf
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              set -e
+              # We need to load all the secret env vars to the system
+              for file in $(find /bitnami/dremio/secrets -type f); do
+                  env_var_name="$(basename $file)"
+                  echo "Exporting $env_var_name"
+                  export $env_var_name="$(< $file)"
+              done
+        
+              # dremio.conf -> We concatenate the configuration from configmap + secret and then
+              # perform render-template to substitute all the environment variable references
+        
+              echo "Expanding env vars from dremio.conf"
+              find /bitnami/dremio/input-dremio -type f -name dremio.conf -print0 | sort -z | xargs -0 cat > /bitnami/dremio/rendered-conf/pre-render-dremio.conf
+              render-template /bitnami/dremio/rendered-conf/pre-render-dremio.conf > /bitnami/dremio/rendered-conf/dremio.conf
+              rm /bitnami/dremio/rendered-conf/pre-render-dremio.conf
+        
+              # Files different from dremio.conf -> Here we only apply render-template to expand the env vars
+              for file in $(find /bitnami/dremio/input-dremio -type f -not -name dremio.conf); do
+                  filename="$(basename $file)"
+                  echo "Expanding env vars from $filename"
+                  render-template "$file" > /bitnami/dremio/rendered-conf/$filename
+              done
+              echo "Configuration generated"
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          envFrom:
+          volumeMounts:
+            - name: input-dremio-conf-cm
+              mountPath: /bitnami/dremio/input-dremio/dremio-conf/configmap
+            - name: input-core-site
+              mountPath: /bitnami/dremio/input-dremio/core-site
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /bitnami/dremio/rendered-conf
+              subPath: app-conf-dir
+            - name: keystore-password
+              mountPath: /bitnami/dremio/secrets/keystore-password
+            - name: s3-credentials
+              mountPath: /bitnami/dremio/secrets/s3-credentials
+      containers:
+        - name: dremio
+          image: docker.io/bitnami/dremio:26.0.0-debian-12-r5
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: DREMIO_JAVA_SERVER_EXTRA_OPTS
+              value: |
+                -Dcom.amazonaws.sdk.disableCertChecking=true
+            - name: DREMIO_MAX_MEMORY_SIZE_MB
+              valueFrom:
+                resourceFieldRef:
+                  containerName: dremio
+                  resource: limits.memory
+                  divisor: 1Mi
+          envFrom:
+          resources:
+            limits:
+              cpu: "3.0"
+              ephemeral-storage: 2Gi
+              memory: 6144Mi
+            requests:
+              cpu: "1.0"
+              ephemeral-storage: 50Mi
+              memory: 3072Mi
+          ports:
+            - containerPort: 9047
+              name: web
+            - containerPort: 31010
+              name: client
+            - containerPort: 32010
+              name: flight
+            - containerPort: 44349
+              name: liveness
+            - containerPort: 45678
+              name: server-fabric
+            - containerPort: 45679
+              name: server-conduit
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: liveness
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /
+              port: web
+              scheme: HTTP
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/dremio/data
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/run
+              subPath: app-run-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/log
+              subPath: app-log-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/conf
+              subPath: app-conf-dir
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: keystore-password
+          secret:
+            secretName: kx-dremio-tls-pass
+            items:
+              - key: keystore-password
+                path: DREMIO_KEYSTORE_PASSWORD
+        - name: s3-credentials
+          secret:
+            secretName: kx-minio
+            items:
+              - key: root-user
+                path: DREMIO_AWS_ACCESS_KEY_ID
+              - key: root-password
+                path: DREMIO_AWS_SECRET_ACCESS_KEY
+        - name: input-dremio-conf-cm
+          configMap:
+            name: kx-dremio-coordinator-dremio-conf
+        - name: input-core-site
+          secret:
+            secretName: kx-dremio-core-site
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"
+        
+
+---
+# Source: dremio/templates/executor/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-dremio-executor-default
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: executor
+    engine: default
+spec:
+  replicas: 1
+  podManagementPolicy: "OrderedReady"
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: dremio
+      app.kubernetes.io/part-of: dremio
+      app.kubernetes.io/component: executor
+      engine: default
+  serviceName: kx-dremio-headless
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/dremio-conf-cm: c91d2aaa6a447ac8b2672d4e26b92c919b40df8a8a78084b9e1baa2a11fd896e
+        checksum/dremio-conf-secret: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+        checksum/core-site-secret: baed4b2de6946252390808cd6fbb5ae95e32c340ca5378a1badff98a90ed5713
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: dremio
+        app.kubernetes.io/version: 26.0.0
+        helm.sh/chart: dremio-3.0.13
+        app.kubernetes.io/part-of: dremio
+        app.kubernetes.io/component: executor
+        engine: default
+    spec:
+      
+      serviceAccountName: kx-dremio-executor-default
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: dremio
+                    app.kubernetes.io/component: executor-default
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: copy-default-conf
+          image: docker.io/bitnami/dremio:26.0.0-debian-12-r5
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              set -e
+              echo "Copying configuration files from /opt/bitnami/dremio/conf to empty-dir volume"
+              # First copy the default configuration files so we can fully replace the folder
+        
+              cp /opt/bitnami/dremio/conf/* /bitnami/dremio/conf/
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /bitnami/dremio/conf
+              subPath: app-conf-dir
+        - name: wait-for-s3
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              retry_while() {
+                  local -r cmd="${1:?cmd is missing}"
+                  local -r retries="${2:-12}"
+                  local -r sleep_time="${3:-5}"
+                  local return_value=1
+        
+                  read -r -a command <<< "$cmd"
+                  for ((i = 1 ; i <= retries ; i+=1 )); do
+                      "${command[@]}" && return_value=0 && break
+                      sleep "$sleep_time"
+                  done
+                  return $return_value
+              }
+        
+              check_s3() {
+                  local -r s3_host="${1:-?missing s3}"
+                  if curl -k --max-time 5 "${s3_host}" | grep "RequestId"; then
+                      return 0
+                  else
+                      return 1
+                  fi
+              }
+        
+              host=https://kx-minio:9000
+        
+              echo "Checking connection to $host"
+              if retry_while "check_s3 $host"; then
+                  echo "Connected to $host"
+              else
+                  echo "Error connecting to $host"
+                  exit 1
+              fi
+        
+              echo "Connection success"
+              exit 0
+        - name: wait-for-zookeeper
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              retry_while() {
+                  local -r cmd="${1:?cmd is missing}"
+                  local -r retries="${2:-12}"
+                  local -r sleep_time="${3:-5}"
+                  local return_value=1
+        
+                  read -r -a command <<< "$cmd"
+                  for ((i = 1 ; i <= retries ; i+=1 )); do
+                      "${command[@]}" && return_value=0 && break
+                      sleep "$sleep_time"
+                  done
+                  return $return_value
+              }
+        
+              zookeeper_hosts=(
+                  "kx-zookeeper"
+              )
+        
+              check_zookeeper() {
+                  local -r zookeeper_host="${1:-?missing zookeeper}"
+                  if wait-for-port --timeout=5 --host=${zookeeper_host} --state=inuse 2181; then
+                      return 0
+                  else
+                      return 1
+                  fi
+              }
+        
+              for host in "${zookeeper_hosts[@]}"; do
+                  echo "Checking connection to $host"
+                  if retry_while "check_zookeeper $host"; then
+                      echo "Connected to $host"
+                  else
+                      echo "Error connecting to $host"
+                      exit 1
+                  fi
+              done
+        
+              echo "Connection success"
+              exit 0
+        - name: wait-for-master-coordinator
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              retry_while() {
+                  local -r cmd="${1:?cmd is missing}"
+                  local -r retries="${2:-12}"
+                  local -r sleep_time="${3:-5}"
+                  local return_value=1
+        
+                  read -r -a command <<< "$cmd"
+                  for ((i = 1 ; i <= retries ; i+=1 )); do
+                      "${command[@]}" && return_value=0 && break
+                      sleep "$sleep_time"
+                  done
+                  return $return_value
+              }
+        
+              check_master_coordinator() {
+                  local -r master_coordinator_host="${1:-?missing master_coordinator}"
+                  if curl -k --max-time 5 "${master_coordinator_host}" | grep dremio; then
+                      return 0
+                  else
+                      return 1
+                  fi
+              }
+        
+              host="http://kx-dremio-master-coordinator-0.kx-dremio-headless:9047"
+        
+              echo "Checking connection to $host"
+              if retry_while "check_master_coordinator $host"; then
+                  echo "Connected to $host"
+              else
+                  echo "Error connecting to $host"
+                  exit 1
+              fi
+        
+              echo "Connection success"
+              exit 0
+        # This init container renders and merges the Dremio configuration files.
+        # We need to use a volume because we're working with ReadOnlyRootFilesystem
+        - name: generate-conf
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              set -e
+              # We need to load all the secret env vars to the system
+              for file in $(find /bitnami/dremio/secrets -type f); do
+                  env_var_name="$(basename $file)"
+                  echo "Exporting $env_var_name"
+                  export $env_var_name="$(< $file)"
+              done
+        
+              # dremio.conf -> We concatenate the configuration from configmap + secret and then
+              # perform render-template to substitute all the environment variable references
+        
+              echo "Expanding env vars from dremio.conf"
+              find /bitnami/dremio/input-dremio -type f -name dremio.conf -print0 | sort -z | xargs -0 cat > /bitnami/dremio/rendered-conf/pre-render-dremio.conf
+              render-template /bitnami/dremio/rendered-conf/pre-render-dremio.conf > /bitnami/dremio/rendered-conf/dremio.conf
+              rm /bitnami/dremio/rendered-conf/pre-render-dremio.conf
+        
+              # Files different from dremio.conf -> Here we only apply render-template to expand the env vars
+              for file in $(find /bitnami/dremio/input-dremio -type f -not -name dremio.conf); do
+                  filename="$(basename $file)"
+                  echo "Expanding env vars from $filename"
+                  render-template "$file" > /bitnami/dremio/rendered-conf/$filename
+              done
+              echo "Configuration generated"
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          envFrom:
+          volumeMounts:
+            - name: input-dremio-conf-cm
+              mountPath: /bitnami/dremio/input-dremio/dremio-conf/configmap
+            - name: input-core-site
+              mountPath: /bitnami/dremio/input-dremio/core-site
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /bitnami/dremio/rendered-conf
+              subPath: app-conf-dir
+            - name: keystore-password
+              mountPath: /bitnami/dremio/secrets/keystore-password
+            - name: s3-credentials
+              mountPath: /bitnami/dremio/secrets/s3-credentials
+      containers:
+        - name: dremio
+          image: docker.io/bitnami/dremio:26.0.0-debian-12-r5
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: DREMIO_JAVA_SERVER_EXTRA_OPTS
+              value: |
+                -Dcom.amazonaws.sdk.disableCertChecking=true
+            - name: DREMIO_MAX_MEMORY_SIZE_MB
+              valueFrom:
+                resourceFieldRef:
+                  containerName: dremio
+                  resource: limits.memory
+                  divisor: 1Mi
+          envFrom:
+          resources:
+            limits:
+              cpu: "3.0"
+              ephemeral-storage: 2Gi
+              memory: 6144Mi
+            requests:
+              cpu: "1.0"
+              ephemeral-storage: 50Mi
+              memory: 3072Mi
+          ports:
+            - containerPort: 44349
+              name: liveness
+            - containerPort: 45678
+              name: server-fabric
+            - containerPort: 45679
+              name: server-conduit
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: server-fabric
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: liveness
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/dremio/data
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/run
+              subPath: app-run-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/log
+              subPath: app-log-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/conf
+              subPath: app-conf-dir
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: input-dremio-conf-cm
+          configMap:
+            name: kx-dremio-executor-default-dremio-conf
+        - name: input-core-site
+          secret:
+            secretName: kx-dremio-core-site
+        - name: keystore-password
+          secret:
+            secretName: kx-dremio-tls-pass
+            items:
+              - key: keystore-password
+                path: DREMIO_KEYSTORE_PASSWORD
+        - name: s3-credentials
+          secret:
+            secretName: kx-minio
+            items:
+              - key: root-user
+                path: DREMIO_AWS_ACCESS_KEY_ID
+              - key: root-password
+                path: DREMIO_AWS_SECRET_ACCESS_KEY
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - "ReadWriteOnce"
+        resources:
+          requests:
+            storage: "8Gi"
+        
+
+---
+# Source: dremio/templates/master-coordinator/statefulset.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kx-dremio-master-coordinator
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: master-coordinator
+    app: dremio-coordinator
+spec:
+  replicas: 1
+  podManagementPolicy: "OrderedReady"
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: dremio
+      app.kubernetes.io/part-of: dremio
+      app.kubernetes.io/component: master-coordinator
+      app: dremio-coordinator
+  serviceName: kx-dremio-headless
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/dremio-conf-cm: 4d8e5aa21cfbd3ba18afaba06b81b91ff19c46a8a0eb1fe92bb2ded2b8c5bf1f
+        checksum/dremio-conf-secret: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+        checksum/core-site-secret: baed4b2de6946252390808cd6fbb5ae95e32c340ca5378a1badff98a90ed5713
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: dremio
+        app.kubernetes.io/version: 26.0.0
+        helm.sh/chart: dremio-3.0.13
+        app.kubernetes.io/part-of: dremio
+        app.kubernetes.io/component: master-coordinator
+        app: dremio-coordinator
+    spec:
+      
+      serviceAccountName: kx-dremio-master-coordinator
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: dremio
+                    app.kubernetes.io/component: master-coordinator
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+        - name: copy-default-conf
+          image: docker.io/bitnami/dremio:26.0.0-debian-12-r5
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              set -e
+              echo "Copying configuration files from /opt/bitnami/dremio/conf to empty-dir volume"
+              # First copy the default configuration files so we can fully replace the folder
+        
+              cp /opt/bitnami/dremio/conf/* /bitnami/dremio/conf/
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /bitnami/dremio/conf
+              subPath: app-conf-dir
+        - name: wait-for-s3
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              retry_while() {
+                  local -r cmd="${1:?cmd is missing}"
+                  local -r retries="${2:-12}"
+                  local -r sleep_time="${3:-5}"
+                  local return_value=1
+        
+                  read -r -a command <<< "$cmd"
+                  for ((i = 1 ; i <= retries ; i+=1 )); do
+                      "${command[@]}" && return_value=0 && break
+                      sleep "$sleep_time"
+                  done
+                  return $return_value
+              }
+        
+              check_s3() {
+                  local -r s3_host="${1:-?missing s3}"
+                  if curl -k --max-time 5 "${s3_host}" | grep "RequestId"; then
+                      return 0
+                  else
+                      return 1
+                  fi
+              }
+        
+              host=https://kx-minio:9000
+        
+              echo "Checking connection to $host"
+              if retry_while "check_s3 $host"; then
+                  echo "Connected to $host"
+              else
+                  echo "Error connecting to $host"
+                  exit 1
+              fi
+        
+              echo "Connection success"
+              exit 0
+        - name: wait-for-zookeeper
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              retry_while() {
+                  local -r cmd="${1:?cmd is missing}"
+                  local -r retries="${2:-12}"
+                  local -r sleep_time="${3:-5}"
+                  local return_value=1
+        
+                  read -r -a command <<< "$cmd"
+                  for ((i = 1 ; i <= retries ; i+=1 )); do
+                      "${command[@]}" && return_value=0 && break
+                      sleep "$sleep_time"
+                  done
+                  return $return_value
+              }
+        
+              zookeeper_hosts=(
+                  "kx-zookeeper"
+              )
+        
+              check_zookeeper() {
+                  local -r zookeeper_host="${1:-?missing zookeeper}"
+                  if wait-for-port --timeout=5 --host=${zookeeper_host} --state=inuse 2181; then
+                      return 0
+                  else
+                      return 1
+                  fi
+              }
+        
+              for host in "${zookeeper_hosts[@]}"; do
+                  echo "Checking connection to $host"
+                  if retry_while "check_zookeeper $host"; then
+                      echo "Connected to $host"
+                  else
+                      echo "Error connecting to $host"
+                      exit 1
+                  fi
+              done
+        
+              echo "Connection success"
+              exit 0
+        # This init container renders and merges the Dremio configuration files.
+        # We need to use a volume because we're working with ReadOnlyRootFilesystem
+        - name: generate-conf
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              set -e
+              # We need to load all the secret env vars to the system
+              for file in $(find /bitnami/dremio/secrets -type f); do
+                  env_var_name="$(basename $file)"
+                  echo "Exporting $env_var_name"
+                  export $env_var_name="$(< $file)"
+              done
+        
+              # dremio.conf -> We concatenate the configuration from configmap + secret and then
+              # perform render-template to substitute all the environment variable references
+        
+              echo "Expanding env vars from dremio.conf"
+              find /bitnami/dremio/input-dremio -type f -name dremio.conf -print0 | sort -z | xargs -0 cat > /bitnami/dremio/rendered-conf/pre-render-dremio.conf
+              render-template /bitnami/dremio/rendered-conf/pre-render-dremio.conf > /bitnami/dremio/rendered-conf/dremio.conf
+              rm /bitnami/dremio/rendered-conf/pre-render-dremio.conf
+        
+              # Files different from dremio.conf -> Here we only apply render-template to expand the env vars
+              for file in $(find /bitnami/dremio/input-dremio -type f -not -name dremio.conf); do
+                  filename="$(basename $file)"
+                  echo "Expanding env vars from $filename"
+                  render-template "$file" > /bitnami/dremio/rendered-conf/$filename
+              done
+              echo "Configuration generated"
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+          envFrom:
+          volumeMounts:
+            - name: input-dremio-conf-cm
+              mountPath: /bitnami/dremio/input-dremio/dremio-conf/configmap
+            - name: input-core-site
+              mountPath: /bitnami/dremio/input-dremio/core-site
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /bitnami/dremio/rendered-conf
+              subPath: app-conf-dir
+            - name: keystore-password
+              mountPath: /bitnami/dremio/secrets/keystore-password
+            - name: s3-credentials
+              mountPath: /bitnami/dremio/secrets/s3-credentials
+        - name: upgrade-keystore
+          image: docker.io/bitnami/dremio:26.0.0-debian-12-r5
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: "1.5"
+              ephemeral-storage: 2Gi
+              memory: 3072Mi
+            requests:
+              cpu: "1.0"
+              ephemeral-storage: 50Mi
+              memory: 2048Mi
+          command:
+            - /opt/bitnami/scripts/dremio/entrypoint.sh
+          args:
+            - dremio-admin
+            - upgrade
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /.dremio
+              subPath: tmp-dir
+            - name: data
+              mountPath: /bitnami/dremio/data
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/run
+              subPath: app-run-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/log
+              subPath: app-log-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/conf
+              subPath: app-conf-dir
+      containers:
+        - name: dremio
+          image: docker.io/bitnami/dremio:26.0.0-debian-12-r5
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: DREMIO_JAVA_SERVER_EXTRA_OPTS
+              value: |
+                -Dcom.amazonaws.sdk.disableCertChecking=true
+            - name: DREMIO_MAX_MEMORY_SIZE_MB
+              valueFrom:
+                resourceFieldRef:
+                  containerName: dremio
+                  resource: limits.memory
+                  divisor: 1Mi
+          envFrom:
+          resources:
+            limits:
+              cpu: "3.0"
+              ephemeral-storage: 2Gi
+              memory: 6144Mi
+            requests:
+              cpu: "1.0"
+              ephemeral-storage: 50Mi
+              memory: 3072Mi
+          ports:
+            - containerPort: 9047
+              name: web
+            - containerPort: 44349
+              name: liveness
+            - containerPort: 45678
+              name: server-fabric
+            - containerPort: 45679
+              name: server-conduit
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            tcpSocket:
+              port: liveness
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /
+              port: web
+              scheme: HTTP
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/dremio/data
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/run
+              subPath: app-run-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/log
+              subPath: app-log-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/dremio/conf
+              subPath: app-conf-dir
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: input-dremio-conf-cm
+          configMap:
+            name: kx-dremio-master-coordinator-dremio-conf
+        - name: keystore-password
+          secret:
+            secretName: kx-dremio-tls-pass
+            items:
+              - key: keystore-password
+                path: DREMIO_KEYSTORE_PASSWORD
+        - name: s3-credentials
+          secret:
+            secretName: kx-minio
+            items:
+              - key: root-user
+                path: DREMIO_AWS_ACCESS_KEY_ID
+              - key: root-password
+                path: DREMIO_AWS_SECRET_ACCESS_KEY
+        - name: input-core-site
+          secret:
+            secretName: kx-dremio-core-site
+        - name: data
+          persistentVolumeClaim:
+            claimName: kx-dremio-master-coordinator
+
+---
+# Source: dremio/templates/bootstrap-user/job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kx-dremio-bootstrap-user
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: dremio
+    app.kubernetes.io/version: 26.0.0
+    helm.sh/chart: dremio-3.0.13
+    app.kubernetes.io/part-of: dremio
+    app.kubernetes.io/component: bootstrap-user
+  annotations:
+    {}
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: dremio
+        app.kubernetes.io/version: 26.0.0
+        helm.sh/chart: dremio-3.0.13
+        app.kubernetes.io/part-of: dremio
+        app.kubernetes.io/component: bootstrap-user
+    spec:
+      
+      restartPolicy: OnFailure
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      automountServiceAccountToken: false
+      initContainers:
+        - name: wait-for-master-coordinator
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          command:
+            - bash
+          args:
+            - -ec
+            - |
+              retry_while() {
+                  local -r cmd="${1:?cmd is missing}"
+                  local -r retries="${2:-12}"
+                  local -r sleep_time="${3:-5}"
+                  local return_value=1
+        
+                  read -r -a command <<< "$cmd"
+                  for ((i = 1 ; i <= retries ; i+=1 )); do
+                      "${command[@]}" && return_value=0 && break
+                      sleep "$sleep_time"
+                  done
+                  return $return_value
+              }
+        
+              check_master_coordinator() {
+                  local -r master_coordinator_host="${1:-?missing master_coordinator}"
+                  if curl -k --max-time 5 "${master_coordinator_host}" | grep dremio; then
+                      return 0
+                  else
+                      return 1
+                  fi
+              }
+        
+              host="http://kx-dremio-master-coordinator-0.kx-dremio-headless:9047"
+        
+              echo "Checking connection to $host"
+              if retry_while "check_master_coordinator $host"; then
+                  echo "Connected to $host"
+              else
+                  echo "Error connecting to $host"
+                  exit 1
+              fi
+        
+              echo "Connection success"
+              exit 0
+      containers:
+        - name: bootstrap-user
+          image: docker.io/bitnami/os-shell:12-debian-12-r51
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/bash
+            - -ec
+          args:
+            - |
+              set -e
+              # We need to load all the secret env vars to the system
+              for file in $(find /bitnami/dremio/secrets -type f); do
+                  env_var_name="$(basename $file)"
+                  echo "Exporting $env_var_name"
+                  export $env_var_name="$(< $file)"
+              done
+              escaped_password="${DREMIO_PASSWORD//\"/\\\"}"
+              url="http://kx-dremio-master-coordinator-0.kx-dremio-headless:9047/apiv2/bootstrap/firstuser"
+              echo "Bootstapping user user in endpoint $url"
+              curl -k "$url" -X PUT \
+                    -H 'Authorization: _dremionull' -H 'Content-Type: application/json' \
+                  --data-binary "{\"userName\":\"user\",\"firstName\":\"User\",\"lastName\":\"User\",\"email\":\"user@example.com\",\"createdAt\":$(date +%s),\"password\":\"${escaped_password}\"}"
+              echo "" # To generate a newline in the log because of the curl command
+              echo "Initialization finished"
+          env:
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: password
+              mountPath: /bitnami/dremio/secrets/password
+          resources:
+            limits:
+              cpu: 375m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: password
+          secret:
+            secretName: kx-dremio
+            items:
+              - key: dremio-password
+                path: DREMIO_PASSWORD
+---
+# Source: dremio/charts/minio/templates/provisioning/job.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kx-minio-provisioning
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: minio
+    app.kubernetes.io/version: 2025.7.23
+    helm.sh/chart: minio-17.0.21
+    app.kubernetes.io/component: provisioning
+    app.kubernetes.io/part-of: minio
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation
+spec:
+  parallelism: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/version: 2025.7.23
+        helm.sh/chart: minio-17.0.21
+        app.kubernetes.io/component: provisioning
+        app.kubernetes.io/part-of: minio
+    spec:
+      
+      restartPolicy: OnFailure
+      terminationGracePeriodSeconds: 0
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      serviceAccountName: kx-minio
+      initContainers:
+        - name: wait-for-available-minio
+          image: docker.io/bitnami/os-shell:12-debian-12-r50
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /bin/bash
+            - -c
+            - |-
+              set -e;
+              echo "Waiting for Minio";
+              wait-for-port \
+                --host=kx-minio \
+                --state=inuse \
+                --timeout=120 \
+                9000;
+              echo "Minio is available";
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+      containers:
+        - name: minio
+          image: docker.io/bitnami/minio:2025.7.23-debian-12-r3
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - /bin/bash
+            - -c
+            - |-
+              set -e;
+              echo "Start Minio provisioning";
+
+              retry_while() {
+                local -r cmd="${1:?cmd is missing}"
+                local -r retries="${2:-12}"
+                local -r sleep_time="${3:-5}"
+                local return_value=1
+
+                read -r -a command <<< "$cmd"
+                for ((i = 1 ; i <= retries ; i+=1 )); do
+                    "${command[@]}" && return_value=0 && break
+                    sleep "$sleep_time"
+                done
+                return $return_value
+              }
+
+              function attachPolicy() {
+                local tmp=$(mc admin $1 info provisioning $2 | sed -n -e 's/^Policy.*: \(.*\)$/\1/p');
+                IFS=',' read -r -a CURRENT_POLICIES <<< "$tmp";
+                if [[ ! "${CURRENT_POLICIES[*]}" =~ "$3" ]]; then
+                  mc admin policy attach provisioning $3 --$1=$2;
+                fi;
+              };
+
+              function detachDanglingPolicies() {
+                local tmp=$(mc admin $1 info provisioning $2 | sed -n -e 's/^Policy.*: \(.*\)$/\1/p');
+                IFS=',' read -r -a CURRENT_POLICIES <<< "$tmp";
+                IFS=',' read -r -a DESIRED_POLICIES <<< "$3";
+                for current in "${CURRENT_POLICIES[@]}"; do
+                  if [[ ! "${DESIRED_POLICIES[*]}" =~ "${current}" ]]; then
+                    mc admin policy detach provisioning $current --$1=$2;
+                  fi;
+                done;
+              }
+
+              function addUsersFromFile() {
+                local username=$(grep -oP '^username=\K.+' $1);
+                local password=$(grep -oP '^password=\K.+' $1);
+                local disabled=$(grep -oP '^disabled=\K.+' $1);
+                local policies_list=$(grep -oP '^policies=\K.+' $1);
+                local set_policies=$(grep -oP '^setPolicies=\K.+' $1);
+
+                mc admin user add provisioning "${username}" "${password}";
+
+                IFS=',' read -r -a POLICIES <<< "${policies_list}";
+                for policy in "${POLICIES[@]}"; do
+                  attachPolicy user "${username}" "${policy}";
+                done;
+                if [ "${set_policies}" == "true" ]; then
+                  detachDanglingPolicies user "${username}" "${policies_list}";
+                fi;
+
+                local user_status="enable";
+                if [[ "${disabled}" != "" && "${disabled,,}" == "true" ]]; then
+                  user_status="disable";
+                fi;
+
+                mc admin user "${user_status}" provisioning "${username}";
+              };
+              mc alias set provisioning $MINIO_SCHEME://kx-minio:9000 $(<$MINIO_ROOT_USER_FILE) $(<$MINIO_ROOT_PASSWORD_FILE);
+
+              mc admin service restart provisioning --wait --json;
+
+              # Adding a sleep to ensure that the check below does not cause
+              # a race condition. We check for the MinIO port because the
+              # "mc admin service restart --wait" command is not working as expected
+              sleep 5;
+              echo "Waiting for Minio to be available after restart";
+              if ! retry_while "mc admin info provisioning"; then
+                  echo "Error connecting to Minio"
+                  exit 1
+              fi
+              echo "Minio is available. Executing provisioning commands";
+              
+              mc anonymous set download provisioning/dremio;
+
+              echo "End Minio provisioning";
+          env:
+            - name: MINIO_SCHEME
+              value: "https"
+            - name: MINIO_ROOT_USER_FILE
+              value: /opt/bitnami/minio/secrets/root-user
+            - name: MINIO_ROOT_PASSWORD_FILE
+              value: /opt/bitnami/minio/secrets/root-password
+          envFrom:
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /.mc
+              subPath: app-mc-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/minio/tmp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: minio-provisioning
+              mountPath: /etc/ilm
+            - name: minio-credentials
+              mountPath: /opt/bitnami/minio/secrets/
+            - name: tls-certs
+              mountPath: /certs
+              readOnly: true
+            - name: minio-client-certs
+              mountPath: /.mc/certs
+              readOnly: true
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: minio-provisioning
+          configMap:
+            name: kx-minio-provisioning
+        - name: minio-credentials
+          secret:
+            secretName: kx-minio
+        - name: tls-certs
+          projected:
+            sources:
+              - secret:
+                  name: kx-minio-ca-crt
+                  items:
+                    - key: tls.crt
+                      path: CAs/public.crt
+              - secret:
+                  name: kx-minio-crt
+                  items:
+                    - key: tls.crt
+                      path: public.crt
+                    - key: tls.key
+                      path: private.key
+        - name: minio-client-certs
+          secret:
+            secretName: kx-minio-ca-crt
+            items:
+              - key: tls.crt
+                path: CAs/public.crt
+

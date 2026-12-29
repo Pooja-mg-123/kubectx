@@ -1,0 +1,433 @@
+---
+# Source: kube-arangodb/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-kube-arangodb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-arangodb
+    app.kubernetes.io/version: 1.3.0
+    helm.sh/chart: kube-arangodb-0.1.23
+    app.kubernetes.io/part-of: kube-arangodb
+    app.kubernetes.io/component: operator
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: kube-arangodb
+      app.kubernetes.io/part-of: kube-arangodb
+      app.kubernetes.io/component: operator
+
+---
+# Source: kube-arangodb/templates/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-kube-arangodb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-arangodb
+    app.kubernetes.io/version: 1.3.0
+    helm.sh/chart: kube-arangodb-0.1.23
+    app.kubernetes.io/part-of: kube-arangodb
+    app.kubernetes.io/component: operator
+automountServiceAccountToken: false
+
+---
+# Source: kube-arangodb/templates/secret.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-kube-arangodb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-arangodb
+    app.kubernetes.io/version: 1.3.0
+    helm.sh/chart: kube-arangodb-0.1.23
+    app.kubernetes.io/part-of: kube-arangodb
+    app.kubernetes.io/component: operator
+type: kubernetes.io/basic-auth
+data:
+  username: "dXNlcg=="
+  password: "a0FKSW4yc3RsdA=="
+
+---
+# Source: kube-arangodb/templates/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-kube-arangodb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-arangodb
+    app.kubernetes.io/version: 1.3.0
+    helm.sh/chart: kube-arangodb-0.1.23
+    app.kubernetes.io/part-of: kube-arangodb
+    app.kubernetes.io/component: operator
+  annotations:
+    {}
+spec:
+  type: LoadBalancer
+  sessionAffinity: None
+  externalTrafficPolicy: "Cluster"
+  ports:
+    - name: https-server
+      port: 443
+      protocol: TCP
+      targetPort: https-server
+    - name: http-api
+      port: 8628
+      protocol: TCP
+      targetPort: http-api
+    - name: grpc-api
+      port: 8728
+      protocol: TCP
+      targetPort: grpc-api
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: kube-arangodb
+    app.kubernetes.io/part-of: kube-arangodb
+    app.kubernetes.io/component: operator
+
+---
+# Source: kube-arangodb/templates/webhook/service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-kube-arangodb-webhook
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-arangodb
+    app.kubernetes.io/version: 1.3.0
+    helm.sh/chart: kube-arangodb-0.1.23
+    app.kubernetes.io/part-of: kube-arangodb
+    app.kubernetes.io/component: operator
+spec:
+  type: ClusterIP
+  ports:
+    - name: http-webhook
+      port: 443
+      protocol: TCP
+      targetPort: http-webhook
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: kube-arangodb
+    app.kubernetes.io/part-of: kube-arangodb
+    app.kubernetes.io/component: operator
+---
+# Source: kube-arangodb/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-kube-arangodb
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-arangodb
+    app.kubernetes.io/version: 1.3.0
+    helm.sh/chart: kube-arangodb-0.1.23
+    app.kubernetes.io/part-of: kube-arangodb
+    app.kubernetes.io/component: operator
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: kube-arangodb
+      app.kubernetes.io/part-of: kube-arangodb
+      app.kubernetes.io/component: operator
+  template:
+    metadata:
+      annotations:
+        checksum/secret: 851e010958f0431e59e05156658ccb8f614baeb690f39d569a807d017fd0b048
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: kube-arangodb
+        app.kubernetes.io/version: 1.3.0
+        helm.sh/chart: kube-arangodb-0.1.23
+        app.kubernetes.io/part-of: kube-arangodb
+        app.kubernetes.io/component: operator
+    spec:
+      serviceAccountName: kx-kube-arangodb
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: kube-arangodb
+                    app.kubernetes.io/component: operator
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      containers:
+        - name: operator
+          image: docker.io/bitnami/kube-arangodb:1.3.0-debian-12-r4
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - --scope=legacy
+            - --server.admin-secret-name=kx-kube-arangodb
+            - --server.port=8528
+            - --api.enabled=true
+            - --deployment.feature.ephemeral-volumes
+            - --deployment.feature.secured-containers
+            - --api.http-port=8628
+            - --api.grpc-port=8728
+            - --operator.deployment
+            - --operator.deployment-replication
+            
+            - --mode.single
+            
+            
+            
+            
+            - --operator.networking
+            
+            - --operator.scheduler
+            
+            - --operator.platform
+            
+            - --chaos.allowed=false
+          env:
+            - name: MY_POD_NAMESPACE
+              valueFrom:
+                  fieldRef:
+                      fieldPath: metadata.namespace
+            - name: MY_POD_IP
+              valueFrom:
+                  fieldRef:
+                      fieldPath: status.podIP
+            - name: MY_POD_NAME
+              valueFrom:
+                  fieldRef:
+                      fieldPath: metadata.name
+            - name: MY_CONTAINER_NAME
+              value: "operator"
+            - name: RELATED_IMAGE_DATABASE
+              value: docker.io/bitnami/arangodb:3.11.14-debian-12-r3
+          envFrom:
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            - name: https-server
+              containerPort: 8528
+            - name: http-api
+              containerPort: 8628
+            - name: grpc-api
+              containerPort: 8728
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /health
+              port: https-server
+              scheme: HTTPS
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /ready
+              port: https-server
+              scheme: HTTPS
+        - name: webhooks
+          image: docker.io/bitnami/kube-arangodb:1.3.0-debian-12-r4
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          args:
+            - webhook
+            - --server.address=0.0.0.0:8828
+          env:
+            - name: MY_POD_NAMESPACE
+              valueFrom:
+                  fieldRef:
+                      fieldPath: metadata.namespace
+            - name: MY_POD_NAME
+              valueFrom:
+                  fieldRef:
+                      fieldPath: metadata.name
+            - name: MY_CONTAINER_NAME
+              value: "webhooks"
+            - name: MY_POD_IP
+              valueFrom:
+                  fieldRef:
+                      fieldPath: status.podIP
+          envFrom:
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            - name: http-webhook
+              containerPort: 8828
+          livenessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /health
+              port: http-webhook
+              scheme: HTTPS
+          readinessProbe:
+            failureThreshold: 5
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+            httpGet:
+              path: /ready
+              port: http-webhook
+              scheme: HTTPS
+---
+# Source: kube-arangodb/templates/webhook/mutation.yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingWebhookConfiguration
+metadata:
+  name: kx-kube-arangodb-kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-arangodb
+    app.kubernetes.io/version: 1.3.0
+    helm.sh/chart: kube-arangodb-0.1.23
+    app.kubernetes.io/part-of: kube-arangodb
+    app.kubernetes.io/component: operator
+webhooks:
+  - name: "pods.policies.scheduler.arangodb.com"
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - "kx"
+    objectSelector:
+      matchExpressions:
+        - key: profiles.arangodb.com/deployment
+          operator: Exists
+    rules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+        scope: "Namespaced"
+    clientConfig:
+      service:
+        namespace: "kx"
+        name: kx-kube-arangodb-webhook
+        path: /webhook/core/v1/pods/policies/mutate
+        port: 443
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    timeoutSeconds: 5
+  - name: "generic.pod.policies.scheduler.arangodb.com"
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - "kx"
+    objectSelector:
+      matchExpressions:
+        - key: profiles.arangodb.com/apply
+          operator: Exists
+    rules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE"]
+        resources: ["pods"]
+        scope: "Namespaced"
+    clientConfig:
+      service:
+        namespace: "kx"
+        name: kx-kube-arangodb-webhook
+        path: /webhook/core/v1/pods/policies/mutate
+        port: 443
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    timeoutSeconds: 5
+---
+# Source: kube-arangodb/templates/webhook/validation.yaml
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: kx-kube-arangodb-kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kube-arangodb
+    app.kubernetes.io/version: 1.3.0
+    helm.sh/chart: kube-arangodb-0.1.23
+    app.kubernetes.io/part-of: kube-arangodb
+    app.kubernetes.io/component: operator
+webhooks: []

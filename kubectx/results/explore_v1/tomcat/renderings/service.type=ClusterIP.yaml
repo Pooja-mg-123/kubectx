@@ -1,0 +1,270 @@
+---
+# Source: tomcat/templates/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-tomcat
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: tomcat
+    app.kubernetes.io/version: 11.0.29
+    helm.sh/chart: tomcat-13.6.41
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: tomcat
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8080
+          protocol: TCP
+
+---
+# Source: tomcat/templates/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-tomcat
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: tomcat
+    app.kubernetes.io/version: 11.0.29
+    helm.sh/chart: tomcat-13.6.41
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: tomcat
+
+---
+# Source: tomcat/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-tomcat
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: tomcat
+    app.kubernetes.io/version: 11.0.29
+    helm.sh/chart: tomcat-13.6.41
+automountServiceAccountToken: false
+---
+# Source: tomcat/templates/secrets.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: kx-tomcat
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: tomcat
+    app.kubernetes.io/version: 11.0.29
+    helm.sh/chart: tomcat-13.6.41
+type: Opaque
+data:
+  tomcat-username: "dXNlcg=="
+  tomcat-password: "RkdpcXZVTWFlWA=="
+---
+# Source: tomcat/templates/pvc.yaml
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: kx-tomcat
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: tomcat
+    app.kubernetes.io/version: 11.0.29
+    helm.sh/chart: tomcat-13.6.41
+spec:
+  accessModes:
+    - "ReadWriteOnce"
+  resources:
+    requests:
+      storage: "8Gi"
+  
+---
+# Source: tomcat/templates/svc.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-tomcat
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: tomcat
+    app.kubernetes.io/version: 11.0.29
+    helm.sh/chart: tomcat-13.6.41
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: tomcat
+
+---
+# Source: tomcat/templates/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-tomcat
+  namespace: kx
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: tomcat
+    app.kubernetes.io/version: 11.0.29
+    helm.sh/chart: tomcat-13.6.41
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: tomcat
+  strategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: tomcat
+        app.kubernetes.io/version: 11.0.29
+        helm.sh/chart: tomcat-13.6.41
+    spec:
+      
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: tomcat
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      serviceAccountName: kx-tomcat
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+      containers:
+        - name: tomcat
+          image: registry-1.docker.io/bitnami/tomcat:latest
+          imagePullPolicy: "IfNotPresent"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          env:
+            - name: BITNAMI_DEBUG
+              value: "false"
+            - name: TOMCAT_USERNAME_FILE
+              value: /opt/bitnami/tomcat/secrets/tomcat-username
+            - name: TOMCAT_PASSWORD_FILE
+              value: /opt/bitnami/tomcat/secrets/tomcat-password
+            - name: OPENSSL_FIPS
+              value: "yes"
+            - name: JAVA_TOOL_OPTIONS
+              value: "--module-path=/opt/bitnami/bc-fips/ -Djava.security.properties==/opt/bitnami/java/conf/security/java.security.restricted"
+            - name: TOMCAT_INSTALL_DEFAULT_WEBAPPS
+              value: "no"
+            - name: TOMCAT_ALLOW_REMOTE_MANAGEMENT
+              value: "no"
+            - name: TOMCAT_HTTP_PORT_NUMBER
+              value: "8080"
+          ports:
+            - name: http
+              containerPort: 8080
+          livenessProbe:
+            tcpSocket:
+              port: http
+            failureThreshold: 6
+            initialDelaySeconds: 120
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            failureThreshold: 3
+            initialDelaySeconds: 30
+            periodSeconds: 5
+            successThreshold: 1
+            timeoutSeconds: 3
+          resources:
+            limits:
+              cpu: 380m
+              ephemeral-storage: 2Gi
+              memory: 384Mi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 50Mi
+              memory: 256Mi
+          volumeMounts:
+            - name: data
+              mountPath: /bitnami/tomcat
+            - name: empty-dir
+              mountPath: /opt/bitnami/tomcat/temp
+              subPath: app-tmp-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/tomcat/conf
+              subPath: app-conf-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/tomcat/logs
+              subPath: app-logs-dir
+            - name: empty-dir
+              mountPath: /opt/bitnami/tomcat/work
+              subPath: app-work-dir
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: tomcat-secrets
+              mountPath: /opt/bitnami/tomcat/secrets
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: tomcat-secrets
+          projected:
+            sources:
+              - secret:
+                  name: kx-tomcat
+        - name: data
+          persistentVolumeClaim:
+            claimName: kx-tomcat

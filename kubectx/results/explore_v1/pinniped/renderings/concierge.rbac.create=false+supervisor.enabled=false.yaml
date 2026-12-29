@@ -1,0 +1,426 @@
+---
+# Source: pinniped/templates/concierge/networkpolicy.yaml
+kind: NetworkPolicy
+apiVersion: networking.k8s.io/v1
+metadata:
+  name: kx-pinniped-concierge
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: pinniped
+      app.kubernetes.io/part-of: pinniped
+      app.kubernetes.io/component: concierge
+  policyTypes:
+    - Ingress
+    - Egress
+  egress:
+    - {}
+  ingress:
+    - ports:
+        - port: 8444
+        - port: 10250
+
+---
+# Source: pinniped/templates/concierge/pdb.yaml
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: kx-pinniped-concierge
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: pinniped
+      app.kubernetes.io/component: concierge
+
+---
+# Source: pinniped/templates/concierge/impersonation-proxy-service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-pinniped-concierge-impersonation-proxy
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+automountServiceAccountToken: false
+secrets:
+  - name: kx-pinniped-concierge-impersonation-proxy
+
+---
+# Source: pinniped/templates/concierge/kube-cert-agent-service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-pinniped-concierge-kube-cert-agent-server
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+automountServiceAccountToken: false
+
+---
+# Source: pinniped/templates/concierge/service-account.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kx-pinniped-concierge
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+automountServiceAccountToken: false
+
+---
+# Source: pinniped/templates/concierge/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kx-pinniped-concierge
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+data:
+  pinniped.yaml: |-
+    discovery:
+      url: null
+    api:
+      servingCertificate:
+        durationSeconds: 2592000
+        renewBeforeSeconds: 2160000
+    apiGroupSuffix: pinniped.dev
+    aggregatedAPIServerPort: 10250
+    impersonationProxyServerPort: 8444
+    names:
+      servingCertificateSecret: kx-pinniped-concierge-kx-api-tls-serving-certificate
+      credentialIssuer: kx-pinniped-concierge
+      apiService: kx-pinniped-concierge-kx-api
+      impersonationLoadBalancerService: kx-pinniped-concierge-impersonation-proxy-load-balancer
+      impersonationClusterIPService: kx-pinniped-concierge-impersonation-proxy-cluster-ip
+      impersonationTLSCertificateSecret: kx-pinniped-concierge-impersonation-proxy-tls-serving-certifica
+      impersonationCACertificateSecret: kx-pinniped-concierge-impersonation-proxy-ca-certificate
+      impersonationSignerSecret: kx-pinniped-concierge-impersonation-proxy-signer-ca-certificate
+      impersonationProxyServiceAccount: kx-pinniped-concierge-impersonation-proxy
+      impersonationProxyLegacySecret: kx-pinniped-concierge-impersonation-proxy
+      agentServiceAccount: kx-pinniped-concierge-kube-cert-agent-server
+    labels: {"app":"pinniped-concierge","app.kubernetes.io/part-of":"pinniped", "app.kubernetes.io/component": "concierge", "app.kubernetes.io/instance": "kx"}
+    kubeCertAgent:
+      namePrefix: kx-pinniped-concierge-kube-cert-agent-
+      image: docker.io/bitnami/pinniped:0.40.0-debian-12-r2
+      
+    
+
+---
+# Source: pinniped/templates/concierge/service-api.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-pinniped-concierge-kx-api
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+spec:
+  type: ClusterIP
+  ports:
+    - protocol: TCP
+      port: 443
+      targetPort: https-api
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/component: concierge
+
+---
+# Source: pinniped/templates/concierge/service-proxy.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: kx-pinniped-concierge
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+spec:
+  type: ClusterIP
+  sessionAffinity: None
+  ports:
+    - name: https
+      port: 443
+      protocol: TCP
+      targetPort: https-proxy
+      nodePort: null
+  selector:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/component: concierge
+
+---
+# Source: pinniped/templates/concierge/deployment.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kx-pinniped-concierge
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kx
+      app.kubernetes.io/name: pinniped
+      app.kubernetes.io/component: concierge
+  template:
+    metadata:
+      annotations:
+      labels:
+        app.kubernetes.io/instance: kx
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: pinniped
+        app.kubernetes.io/version: 0.40.0
+        helm.sh/chart: pinniped-2.4.23
+        app: pinniped-concierge
+        app.kubernetes.io/component: concierge
+        app.kubernetes.io/part-of: pinniped
+    spec:
+      serviceAccountName: kx-pinniped-concierge
+      
+      automountServiceAccountToken: true
+      affinity:
+        podAffinity:
+          
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/instance: kx
+                    app.kubernetes.io/name: pinniped
+                    app.kubernetes.io/component: concierge
+                topologyKey: kubernetes.io/hostname
+              weight: 1
+        nodeAffinity:
+          
+      securityContext:
+        fsGroup: 1001
+        fsGroupChangePolicy: Always
+        supplementalGroups: []
+        sysctls: []
+      initContainers:
+      containers:
+        - name: concierge
+          image: docker.io/bitnami/pinniped:0.40.0-debian-12-r2
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+              - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+            seLinuxOptions: {}
+            seccompProfile:
+              type: RuntimeDefault
+          command:
+            - pinniped-concierge
+          args:
+            - --config=/bitnami/pinniped/conf/pinniped.yaml
+            - --downward-api-path=/etc/podinfo
+          env:
+          envFrom:
+          resources:
+            limits:
+              cpu: 150m
+              ephemeral-storage: 2Gi
+              memory: 192Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 50Mi
+              memory: 128Mi
+          ports:
+            - name: https-proxy
+              containerPort: 8444
+            - name: https-api
+              containerPort: 10250
+          livenessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            tcpSocket:
+              port: https-api
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            successThreshold: 1
+            timeoutSeconds: 1
+            httpGet:
+              path: /healthz
+              port: https-api
+              scheme: HTTPS
+          volumeMounts:
+            - name: empty-dir
+              mountPath: /tmp
+              subPath: tmp-dir
+            - name: config-volume
+              mountPath: /bitnami/pinniped/conf
+              readOnly: true
+            - name: podinfo
+              mountPath: /etc/podinfo
+              readOnly: true
+      volumes:
+        - name: empty-dir
+          emptyDir: {}
+        - name: config-volume
+          configMap:
+            name: kx-pinniped-concierge
+        - name: podinfo
+          downwardAPI:
+            items:
+              - path: labels
+                fieldRef:
+                  fieldPath: metadata.labels
+              - path: name
+                fieldRef:
+                  fieldPath: metadata.name
+              - path: namespace
+                fieldRef:
+                  fieldPath: metadata.namespace
+
+---
+# Source: pinniped/templates/concierge/apiservice-identity.yaml
+apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata:
+  name: v1alpha1.identity.concierge.pinniped.dev
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+spec:
+  version: v1alpha1
+  group: identity.concierge.pinniped.dev
+  groupPriorityMinimum: 9900
+  versionPriority: 15
+  service:
+    name: kx-pinniped-concierge-kx-api
+    namespace: kx
+    port: 443
+
+---
+# Source: pinniped/templates/concierge/apiservice-login.yaml
+apiVersion: apiregistration.k8s.io/v1
+kind: APIService
+metadata:
+  name: v1alpha1.login.concierge.pinniped.dev
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+spec:
+  version: v1alpha1
+  group: login.concierge.pinniped.dev
+  groupPriorityMinimum: 9900
+  versionPriority: 15
+  service:
+    name: kx-pinniped-concierge-kx-api
+    namespace: kx
+    port: 443
+
+---
+# Source: pinniped/templates/concierge/credential-issuer.yaml
+apiVersion: config.concierge.pinniped.dev/v1alpha1
+kind: CredentialIssuer
+metadata:
+  name: kx-pinniped-concierge
+  namespace: "kx"
+  labels:
+    app.kubernetes.io/instance: kx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: pinniped
+    app.kubernetes.io/version: 0.40.0
+    helm.sh/chart: pinniped-2.4.23
+    app.kubernetes.io/part-of: pinniped
+    app.kubernetes.io/component: concierge
+spec:
+  impersonationProxy:
+    mode: auto
+    service:
+      type: LoadBalancer
+      annotations:
+        service.beta.kubernetes.io/aws-load-balancer-connection-idle-timeout: "4000"
