@@ -42,7 +42,6 @@ def main():
     src, out = Path(a.src), Path(a.out)
     out.mkdir(exist_ok=True)
     index = json.loads((src / "index.json").read_text())
-    # stratified: make sure every RBAC level and exposure type is represented
     random.seed(a.seed)
     by = {}
     for c in index:

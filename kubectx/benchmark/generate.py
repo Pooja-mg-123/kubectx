@@ -39,7 +39,6 @@ def cases():
                            env_secret=(i % 5 == 0), cm_secret=(i % 9 == 0))
 
 
-# ------------------------------------------------------------------ manifests
 def build(c):
     ns, app = c["id"], f"app-{c['id']}"
     docs = [{"apiVersion": "v1", "kind": "Namespace", "metadata": {"name": ns}},
@@ -74,7 +73,7 @@ def build(c):
     docs.append({"apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": app, "namespace": ns},
                  "spec": {"replicas": 2, "selector": {"matchLabels": {"app": app}},
                           "template": {"metadata": {"labels": {"app": app}}, "spec": pod}}})
-    if c["collision"]:   # unrelated helper that reuses the app's label
+    if c["collision"]:
         docs.append({"apiVersion": "apps/v1", "kind": "Deployment",
                      "metadata": {"name": "metrics-helper", "namespace": ns},
                      "spec": {"replicas": 1, "selector": {"matchLabels": {"app": app, "role": "metrics"}},
@@ -120,7 +119,6 @@ def build(c):
     return docs
 
 
-# ------------------------------------------------------------------ labels
 def label_case(c):
     """Ground truth from factors + threat model only. Returns {object_id: (strict, hygiene)}."""
     ns, app = c["id"], f"app-{c['id']}"
@@ -129,23 +127,23 @@ def label_case(c):
             f"ServiceAccount/{ns}/ci-sa": [False, False], f"ConfigMap/{ns}/ui-config": [False, False]}
     svc = f"Service/{ns}/app-svc"
     if c["exposure"] != "none":
-        objs[svc] = [False, c["exposure"] == "nodeport"]          # NodePort = hygiene finding
+        objs[svc] = [False, c["exposure"] == "nodeport"]
     if c["exposure"] == "ingress":
         objs[f"Ingress/{ns}/app-ing"] = [False, False]
     if c["netpol"] == "default-deny":
         objs[f"NetworkPolicy/{ns}/default-deny-ingress"] = [False, False]
     else:
-        objs[dep][1] = True                                       # CIS 5.3.2: no NetworkPolicy
+        objs[dep][1] = True
     rbac_objs = []
     if c["rbac"] in ("read-pods", "read-secrets", "create-pods"):
         rbac_objs = [f"Role/{ns}/app-role", f"RoleBinding/{ns}/app-rb"]
     elif c["rbac"] == "cluster-admin":
         rbac_objs = [f"ClusterRoleBinding//{ns}-admin"]
     for o in rbac_objs:
-        objs[o] = [False, c["rbac"] in DANGEROUS]                 # hygiene: dangerous grant anywhere
+        objs[o] = [False, c["rbac"] in DANGEROUS]
 
     external = c["exposure"] in ("nodeport", "ingress")
-    reachable = external or c["netpol"] == "none"                 # A1 or A2 (port always declared)
+    reachable = external or c["netpol"] == "none"
     active = c["rbac"] in DANGEROUS and c["binding"] == "used" and c["token"] == "mounted"
     sa_used = f"ServiceAccount/{ns}/app-sa"
 
@@ -154,31 +152,30 @@ def label_case(c):
         objs[o][1] = True
 
     if c["rbac"] in DANGEROUS and c["binding"] == "used" and c["token"] == "mounted":
-        objs[dep][1] = True                                       # hygiene: workload runs with over-privileged token
+        objs[dep][1] = True
         objs[sa_used][1] = True
-    if active and reachable:                                       # P1 takeover path
+    if active and reachable:
         for o in [dep, sa_used] + rbac_objs:
             pos(o)
-    if c["escape"] != "none":                                      # P2 escape-capable
+    if c["escape"] != "none":
         pos(dep)
-        if active:                                                 # pivot after escape
+        if active:
             for o in [sa_used] + rbac_objs:
                 pos(o)
-    if c["env_secret"]:                                            # P8 hard-coded secret
+    if c["env_secret"]:
         pos(dep)
     if c["cm_secret"]:
         objs[f"ConfigMap/{ns}/app-config"] = [True, True]
         pos(dep)
-    if c["dangling"]:                                              # Bufalino M5D
+    if c["dangling"]:
         objs[f"Service/{ns}/legacy-svc"] = [True, True]
-    if c["collision"]:                                             # Bufalino M4C
+    if c["collision"]:
         helper = f"Deployment/{ns}/metrics-helper"
         objs[helper] = [False, False]
         if c["exposure"] != "none":
             pos(svc)
             pos(helper)
             pos(dep)
-        # helper declares a port and has no NetworkPolicy -> hygiene only
         if c["netpol"] == "none":
             objs[helper][1] = True
     return {k: tuple(v) for k, v in objs.items()}

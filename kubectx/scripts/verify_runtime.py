@@ -13,7 +13,7 @@ import json
 import subprocess
 import sys
 
-CHECKS = {   # permission class -> (verb, resource) probes
+CHECKS = {
     "read-secrets": [("get", "secrets"), ("list", "secrets")],
     "create-workloads": [("create", "pods"), ("create", "deployments.apps")],
     "exec-into-pods": [("create", "pods/exec")],
@@ -38,12 +38,10 @@ def can_i(sa_ns, sa, verb, resource, ns, cluster):
 
 
 def token_mounted(ns, workload_kind, name):
-    # find one pod of the workload, then look for the projected token inside it
     rc, out, _ = kubectl("get", "pods", "-n", ns, "-o", "json")
     for pod in json.loads(out or '{"items":[]}')["items"]:
         owners = pod["metadata"].get("ownerReferences") or []
         if pod["metadata"]["name"].startswith(name) or any(o.get("name", "").startswith(name) for o in owners):
-            # read-only check of the pod spec: the projected token volume is named kube-api-access-*
             vols = [v.get("name", "") for v in pod["spec"].get("volumes") or []]
             mounted = any(v.startswith("kube-api-access") for v in vols) and \
                 pod["spec"].get("automountServiceAccountToken", True) is not False
@@ -75,7 +73,7 @@ def main(path):
             rec["pod"] = pod
             rec["confirmed"] = bool(mounted) and any(p["allowed"] for p in rec["probes"])
         else:
-            rec["confirmed"] = None   # escape-only finding: confirm with scripts/escape_check.sh
+            rec["confirmed"] = None
         results.append(rec)
     conf = [r for r in results if r["confirmed"] is not None]
     print(json.dumps({"checked": len(conf),

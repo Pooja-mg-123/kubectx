@@ -31,12 +31,10 @@ from .analyzer import Analyzer, SEVERITY_ORDER
 PATH_RULES = {"CTX-01", "CTX-02"}
 ENTRY_RANK = {"none": 0, "lateral": 1, "external": 2}
 SERVICE_TYPES = ["ClusterIP", "NodePort", "LoadBalancer"]
-# Template files of these kinds decide whether an "*.enabled" switch matters for security
 TOGGLE_KINDS = re.compile(r"kind:\s*(Role|ClusterRole|RoleBinding|ClusterRoleBinding|Service|"
                           r"ServiceAccount|Ingress|NetworkPolicy)\b")
 
 
-# ----------------------------------------------------------------- key selection
 def _walk(d, prefix=()):
     for k, v in (d or {}).items():
         p = prefix + (str(k),)
@@ -90,7 +88,6 @@ def select_keys(chart_dir: Path):
         if cat:
             keys.append({"key": dotted, "default": value, "category": cat[0], "alternatives": cat[1]})
             continue
-        # feature toggles: a boolean "*.enabled" used in a template that creates a security-relevant object
         if isinstance(value, bool) and path[-1] == "enabled":
             ref = re.compile(r"\.Values\." + re.escape(dotted) + r"\b")
             used_in = [name for name, text in templates.items() if ref.search(text)]
@@ -100,7 +97,6 @@ def select_keys(chart_dir: Path):
     return keys
 
 
-# ----------------------------------------------------------------- render + analyse
 def fmt(v):
     return str(v).lower() if isinstance(v, bool) else str(v)
 
@@ -126,16 +122,15 @@ def analyse(text):
             steps = " | ".join(f.path)
             entry = "external" if "entry: external" in steps else ("lateral" if "entry: lateral" in steps else "none")
             if entry == "none":
-                continue                                   # no way in = not an attack path
+                continue
             if f.rule == "CTX-01":
                 end = ",".join(sorted(set(",".join(re.findall(r"\): ([a-z,\-]+)", steps)).split(","))))
             else:
                 end = "escape"
-            sig = (f.rule, f.objects[0], end)                 # the "shape" of the path (entry kept separately)
+            sig = (f.rule, f.objects[0], end)
             paths[sig] = {"rule": f.rule, "severity": f.severity, "entry": entry,
                           "workload": f.objects[0], "permissions": end, "steps": f.path,
                           "objects": f.objects}
-    # fingerprint of the security-relevant graph, to see whether a value changed anything
     fp = set()
     for w in a.workloads.values():
         grants = a.sa_permissions(w.ns, w.sa) if w.token_mounted else []
@@ -155,7 +150,6 @@ def slug(sets):
     return re.sub(r"[^A-Za-z0-9_.=+-]", "_", "+".join(f"{k}={fmt(v)}" for k, v in sets.items()))[:150]
 
 
-# ----------------------------------------------------------------- exploration
 def explore(chart_dir, helm, out_dir, release="kx", namespace="kx", max_pairs=200):
     chart_dir = Path(chart_dir)
     meta = yaml.safe_load((chart_dir / "Chart.yaml").read_text(encoding="utf-8")) or {}
@@ -184,7 +178,6 @@ def explore(chart_dir, helm, out_dir, release="kx", namespace="kx", max_pairs=20
     latent, removing, graph_changers = [], [], []
 
     def record(sets, paths, rnd):
-        # new = a path that did not exist with defaults, or the same path now reachable from further away
         new = [v for sig, v in paths.items()
                if sig not in base_paths or ENTRY_RANK[v["entry"]] > ENTRY_RANK[base_paths[sig]["entry"]]]
         gone = [v for sig, v in base_paths.items()
@@ -197,7 +190,6 @@ def explore(chart_dir, helm, out_dir, release="kx", namespace="kx", max_pairs=20
             removing.append({"values": sets, "removes": [g["workload"] + " -> " + g["permissions"] for g in gone]})
         return bool(new)
 
-    # Round 1: one change at a time
     for k in keys:
         for alt in k["alternatives"]:
             sets = {k["key"]: alt}
@@ -208,7 +200,6 @@ def explore(chart_dir, helm, out_dir, release="kx", namespace="kx", max_pairs=20
             if not record(sets, paths, 1) and fp != base_fp:
                 graph_changers.append((k["key"], alt))
 
-    # Round 2: pairs of changes that altered the graph but produced no path alone
     pairs = [(a, b) for a, b in itertools.combinations(graph_changers, 2) if a[0] != b[0]]
     truncated = len(pairs) > max_pairs
     for (k1, a1), (k2, a2) in pairs[:max_pairs]:
@@ -317,7 +308,7 @@ def main(argv=None):
         print(f"\n[{i}/{len(charts)}] {cname}", flush=True)
         try:
             r = explore(chart, helm, args.out, max_pairs=args.max_pairs)
-        except Exception as exc:                     # one broken chart must not stop the whole run
+        except Exception as exc:
             r = {"chart": cname, "version": "?", "error": f"{type(exc).__name__}: {exc}"}
         (Path(args.out) / f"{r['chart']}.json").write_text(json.dumps(r, indent=1, default=str), encoding="utf-8")
         print_result(r)

@@ -23,8 +23,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from evaluate import run_kubectx, run_nocontext, run_kubelinter, run_kubescore, Counter  # noqa: E402
-from kubectx.analyzer import load_docs, oid  # noqa: E402
+from evaluate import run_kubectx, run_nocontext, run_kubelinter, run_kubescore, Counter
+from kubectx.analyzer import load_docs, oid
 
 import os
 GOAT = Path(os.environ.get("GOAT_DIR", "/home/claude/ext/kubernetes-goat")) / "scenarios"

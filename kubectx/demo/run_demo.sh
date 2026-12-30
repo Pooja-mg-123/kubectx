@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Needs: python3 + pyyaml, kubectl, minikube, Docker Desktop running. kube-linter is optional.
-# Run from the kubectx folder:   bash demo/run_demo.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
 pause() { echo; read -r -p ">>> Press Enter for the next step..." _; echo; }

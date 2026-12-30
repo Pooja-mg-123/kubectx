@@ -36,7 +36,6 @@ SECRET_NAME_RE = re.compile(
     r"(pass(word|wd)?|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|"
     r"credential|auth[_-]?key)", re.I)
 
-# Env vars like JENKINS_PASSWORD_FILE hold a path to a mounted secret, not the secret itself.
 REFERENCE_SUFFIXES = ("_FILE", "_PATH", "_DIR", "_KEY_REF", "_SECRET_NAME", "_SECRET_REF")
 
 
@@ -46,7 +45,6 @@ def _is_reference(name, value):
     return n.endswith(REFERENCE_SUFFIXES) or v.startswith("/") or v.startswith("$(")
 
 
-# Built-in ClusterRoles that are not present in application manifests.
 BUILTIN_CLUSTERROLES = {
     "cluster-admin": [{"apiGroups": ["*"], "resources": ["*"], "verbs": ["*"]}],
     "admin": [{"apiGroups": ["*"], "resources": ["*"],
@@ -64,7 +62,6 @@ POD_CREATING = {"pods", "deployments", "daemonsets", "statefulsets",
 RBAC_OBJECTS = {"roles", "clusterroles", "rolebindings", "clusterrolebindings"}
 
 
-# --------------------------------------------------------------------------- model
 @dataclass
 class Finding:
     rule: str
@@ -82,7 +79,7 @@ class Workload:
     name: str
     kind: str
     labels: dict
-    spec: dict          # pod spec
+    spec: dict
     sa: str = "default"
     token_mounted: bool = True
     escape: list = field(default_factory=list)
@@ -92,11 +89,10 @@ class Workload:
     services: list = field(default_factory=list)
     external_via: list = field(default_factory=list)
     isolated_by: list = field(default_factory=list)
-    open_by: list = field(default_factory=list)      # policies that select the pod but allow any source
+    open_by: list = field(default_factory=list)
 
     @property
     def lateral_reachable(self):
-        # A pod is cut off only if it is selected by an ingress policy and no selecting policy lets any pod in.
         return bool(self.services or self.ports) and (not self.isolated_by or bool(self.open_by))
 
 
@@ -122,7 +118,6 @@ def _peer_allows_all(peer):
     ip = (peer.get("ipBlock") or {}).get("cidr")
     if ip in ("0.0.0.0/0", "::/0"):
         return True
-    # namespaceSelector {} (all namespaces) with no pod restriction = every pod in the cluster
     if "namespaceSelector" in peer and not peer.get("namespaceSelector") and not peer.get("podSelector"):
         return True
     return False
@@ -145,7 +140,7 @@ def selector_matches(selector, labels):
     if "matchLabels" in selector or "matchExpressions" in selector:
         ml = selector.get("matchLabels") or {}
         exprs = selector.get("matchExpressions") or []
-    else:                      # Service-style plain map
+    else:
         ml, exprs = selector, []
     for k, v in ml.items():
         if labels.get(k) != str(v) and labels.get(k) != v:
@@ -163,7 +158,6 @@ def selector_matches(selector, labels):
     return True
 
 
-# --------------------------------------------------------------------------- RBAC
 def classify_rules(rules):
     """Return the set of dangerous permission classes a rule list grants."""
     out = set()
@@ -193,7 +187,6 @@ def classify_rules(rules):
     return out
 
 
-# --------------------------------------------------------------------------- analyzer
 class Analyzer:
     def __init__(self, docs, source=""):
         self.source = source
@@ -205,7 +198,6 @@ class Analyzer:
         self.findings: list[Finding] = []
         self._index()
 
-    # ---- indexing / graph construction
     def _index(self):
         for d in self.docs:
             kind = d["kind"]
@@ -316,12 +308,11 @@ class Analyzer:
             is_open = policy_allows_any_source(spec)
             for w in self.workloads.values():
                 if w.ns == ns and selector_matches(spec.get("podSelector") or {}, w.labels):
-                    if not w.host_network:      # NetworkPolicy does not apply to host network
+                    if not w.host_network:
                         w.isolated_by.append(oid("NetworkPolicy", ns, md.get("name")))
                         if is_open:
                             w.open_by.append(oid("NetworkPolicy", ns, md.get("name")))
 
-    # ---- RBAC resolution
     def _role_rules(self, ref_kind, ref_name, binding_ns):
         if ref_kind == "ClusterRole":
             d = self.roles.get(("ClusterRole", "", ref_name))
@@ -359,7 +350,6 @@ class Analyzer:
                         "scope": "cluster" if cluster else f"namespace:{bns}"})
         return grants
 
-    # ---- rules
     def add(self, *a, **k):
         self.findings.append(Finding(*a, **k))
 
@@ -377,7 +367,6 @@ class Analyzer:
                                   for g in grants)
             cluster_wide = any(g["scope"] == "cluster" for g in grants)
 
-            # CTX-01  exposed workload -> mounted token -> dangerous RBAC
             if grants and (external or reachable_lateral):
                 entry = "external (" + ", ".join(w.external_via) + ")" if external else \
                     "lateral (" + ("NetworkPolicy allows any source" if w.open_by else "no ingress NetworkPolicy") + \
@@ -388,12 +377,10 @@ class Analyzer:
                          path=[f"entry: {entry}", f"{w.oid} mounts token of ServiceAccount {w.sa}",
                                f"permissions: {perm_text}"])
             elif grants:
-                # CTX-03  dangerous RBAC in use by a workload that is not reachable
                 self.add("CTX-03", "MEDIUM", "Workload holds a token with dangerous RBAC (not directly reachable)",
                          [w.oid, oid("ServiceAccount", w.ns, w.sa)] + rbac_objs,
                          path=[f"{w.oid} mounts token of {w.sa}", f"permissions: {perm_text}"])
 
-            # CTX-02  escape-capable workload (node compromise) and pivots
             if w.escape:
                 sev, chain = "HIGH", [f"{w.oid} escape primitives: {', '.join(w.escape)}"]
                 if external:
@@ -410,7 +397,6 @@ class Analyzer:
                          [w.oid] + ([oid("ServiceAccount", w.ns, w.sa)] if grants else []) + rbac_objs,
                          path=chain)
 
-            # CTX-07  hard-coded secrets in env, raised if the workload is exposed
             for c in (w.spec.get("containers") or []) + (w.spec.get("initContainers") or []):
                 for e in c.get("env") or []:
                     if "value" in e and e.get("value") not in (None, "") and SECRET_NAME_RE.search(e.get("name", "")) \
@@ -428,7 +414,6 @@ class Analyzer:
                                  path=[f"ConfigMap {cm} holds secret-like keys: {', '.join(self._cm_has_secret((w.ns, cm)))}",
                                        f"injected into {w.oid} via envFrom"])
 
-        # Latent RBAC (bound to an SA no workload uses, or token not mounted)
         flagged_sa = {(f.objects[1].split('/')[1], f.objects[1].split('/')[2])
                       for f in self.findings if f.rule in ("CTX-01", "CTX-03")}
         for b in self.bindings:
@@ -452,8 +437,6 @@ class Analyzer:
                          [oid(b["kind"], "" if b["kind"] == "ClusterRoleBinding" else bns, md.get("name")), roid],
                          path=[f"ServiceAccount {sns}/{s.get('name')}: {why}", f"classes: {','.join(sorted(classes))}"])
 
-        # Unused dangerous roles (no binding) -> info only
-        # CTX-05  Service hygiene: dangling service and label collisions (Bufalino M4/M5D)
         for (ns, name), svc in self.services.items():
             sel = (svc.get("spec") or {}).get("selector")
             if not sel:
@@ -470,7 +453,6 @@ class Analyzer:
                          path=[f"selector {sel} matches {len(targets)} workloads: " + ", ".join(w.oid for w in targets)]
                          + ([f"includes high-privilege workloads: {', '.join(risky)}"] if risky else []))
 
-        # NetworkPolicy that selects nothing (false sense of security)
         for np_ in self.netpols:
             md = np_.get("metadata") or {}
             ns = md.get("namespace") or "default"
@@ -479,7 +461,6 @@ class Analyzer:
                 self.add("CTX-08", "MEDIUM", "NetworkPolicy selects no pods",
                          [oid("NetworkPolicy", ns, md.get("name"))], path=[f"podSelector {ps} matches nothing"])
 
-        # Hygiene: secret material committed in manifests; no NetworkPolicy
         for (ns, name), cm in self.configmaps.items():
             keys = self._cm_has_secret((ns, name))
             consumers = [w for w in self.workloads.values() if w.ns == ns and
@@ -510,7 +491,6 @@ class Analyzer:
         return [k for k, v in (cm.get("data") or {}).items() if SECRET_NAME_RE.search(k) and v]
 
 
-# --------------------------------------------------------------------------- IO
 def load_docs(paths):
     docs = []
     for p in paths:
@@ -524,7 +504,7 @@ def load_docs(paths):
                     elif d:
                         docs.append(d)
             except yaml.YAMLError:
-                continue          # templated Helm files etc.
+                continue
     return docs
 
 

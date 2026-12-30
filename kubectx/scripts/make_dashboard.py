@@ -27,7 +27,6 @@ GETS = {"read-secrets": "read Secrets (passwords, keys)", "create-workloads": "c
 KIND = {"new": "<span class='tag new'>New</span>", "wider": "<span class='tag wider'>Wider</span>"}
 CLUSTER = {"minikube": "Minikube (laptop)", "eks": "Amazon EKS (AWS)"}
 
-# Earlier work, from the Related Work section of the report
 EARLIER = [
     ("Bufalino et al. (2025)", "Network paths for lateral movement in 287 Helm charts", "No", "No, defaults only"),
     ("Minna et al. (2025), Empirical SE", "Policy scanners and LLM repair on Helm charts", "No", "No, only charts that need no setup"),
@@ -69,7 +68,7 @@ def gets(perms):
 
 
 def norm(name):
-    return name.replace("-", "").lower()          # "argo-cd" (chart) and "argocd" (check file) are the same chart
+    return name.replace("-", "").lower()
 
 
 def build(results, verify_dir):
@@ -88,7 +87,6 @@ def build(results, verify_dir):
     ordinary_charts = sorted({r["chart"] for r in ordinary})
     renderings = sum(int(float(r.get("renderings") or 0)) for r in ok)
 
-    # one example row per chart: prefer a path from the internet, then the fewest setting changes
     examples = []
     for ch in ordinary_charts:
         rows = sorted((r for r in ordinary if r["chart"] == ch),
@@ -100,7 +98,6 @@ def build(results, verify_dir):
                          "kind": "new" if new else "wider",
                          "external": r["entry"] == "external", "n": len(rows)})
 
-    # cluster checks for the charts in this scan
     checks = {}
     vdir = Path(verify_dir)
     if vdir.exists():
@@ -109,7 +106,6 @@ def build(results, verify_dir):
             cluster, chart = f.stem.split("_", 1)
             if isinstance(d, dict) and "results" in d and norm(chart) in scanned:
                 checks.setdefault(scanned[norm(chart)], {})[cluster] = (d.get("confirmed", 0), d.get("checked", 0))
-    # charts confirmed on a cluster first (they are the proven examples), then paths from the internet
     examples.sort(key=lambda e: (e["chart"] not in checks, not e["external"], -e["n"], e["chart"]))
     clusters = sorted({c for v in checks.values() for c in v}, key=lambda c: list(CLUSTER).index(c) if c in CLUSTER else 9)
     paths_checked = sum(max(n for _, n in v.values()) for v in checks.values())

@@ -1,5 +1,3 @@
-# Needs: Python 3 + pyyaml, kubectl, minikube, Docker Desktop running. kube-linter.exe is optional.
-# Run from the kubectx folder:   powershell -ExecutionPolicy Bypass -File demo\run_demo.ps1
 Set-Location (Split-Path $PSScriptRoot -Parent)
 New-Item -ItemType Directory -Force results | Out-Null
 function Pause-Step { Write-Host ""; Read-Host ">>> Press Enter for the next step" | Out-Null }

@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Full experiment on your own machine: static tools + live Minikube cluster.
-# Prerequisites: minikube, kubectl, python3 (pyyaml), kube-linter, kube-score, checkov (pip install checkov)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p results/runtime
@@ -44,8 +42,6 @@ echo "== 5. Kube-Hunter runtime baseline (in-cluster job, passive) and from insi
 kubectl apply -f https://raw.githubusercontent.com/aquasecurity/kube-hunter/main/job.yaml
 kubectl wait --for=condition=complete job/kube-hunter --timeout=600s || true
 kubectl logs job/kube-hunter > results/runtime/kube-hunter.txt
-# Pod mode: run kube-hunter with the token of a workload KubeCtx flagged (CTX-01), to show what an attacker in that pod sees
-# kubectl run kh --rm -it --image=aquasec/kube-hunter --overrides='{"spec":{"serviceAccountName":"app-sa"}}' -n <case-ns> -- --pod --report json
 
 echo "== 6. Optional: time the analyzer on a real corpus (Rahman et al. 2023 / Bufalino et al. 2025 charts)"
 echo "   python3 -m kubectx.analyzer <corpus-dir> --json > results/corpus.json"

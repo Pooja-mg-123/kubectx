@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from kubectx.analyzer import Analyzer, load_docs, classify_rules, SEVERITY_ORDER, oid  # noqa: E402
+from kubectx.analyzer import Analyzer, load_docs, classify_rules, SEVERITY_ORDER, oid
 
 import os
 BIN = Path(os.environ.get("KUBECTX_BIN", "/home/claude/bin"))
@@ -41,7 +41,6 @@ KS_SECURITY = {"container-security-context-privileged", "container-security-cont
 KS_FOCUSED = {"container-security-context-privileged", "service-targets-pod"}
 
 
-# ----------------------------------------------------------------- tool adapters
 def run_kubectx(path, min_sev):
     t0 = time.perf_counter()
     a = Analyzer(load_docs([path]))
@@ -125,7 +124,7 @@ def run_kubescore(path):
         ns = "" if kind in ("ClusterRole", "ClusterRoleBinding") else (md.get("namespace") or "default")
         o = oid(kind, ns, md["name"])
         for c in obj.get("checks") or []:
-            if c.get("skipped") or c.get("grade") not in (1, 5):     # 1 CRITICAL, 5 WARNING
+            if c.get("skipped") or c.get("grade") not in (1, 5):
                 continue
             cid = c["check"]["id"]
             if cid in KS_SECURITY:
@@ -135,7 +134,6 @@ def run_kubescore(path):
     return focused, allsec, dt
 
 
-# ----------------------------------------------------------------- metrics
 class Counter:
     def __init__(self):
         self.tp = self.fp = self.fn = self.tn = 0
@@ -165,7 +163,7 @@ def evaluate_synthetic(root="benchmark/synthetic"):
     gts = ["strict", "hygiene"]
     M = {(t, g): Counter() for t in tools for g in gts}
     times = defaultdict(float)
-    per_class = defaultdict(lambda: defaultdict(lambda: [0, 0]))   # class -> tool -> [hit, total]
+    per_class = defaultdict(lambda: defaultdict(lambda: [0, 0]))
     chains = defaultdict(lambda: [0, 0])
     per_case = []
     for d in sorted(p for p in root.iterdir() if p.is_dir()):
@@ -196,7 +194,6 @@ def evaluate_synthetic(root="benchmark/synthetic"):
         for (t, g), al in alarms.items():
             M[(t, g)].add(universe, truth[g], al)
 
-        # recall by risk class (strict truth)
         ns, dep = f["id"], f"Deployment/{f['id']}/app-{f['id']}"
         active = f["rbac"] in ("read-secrets", "create-pods", "cluster-admin") and \
             f["binding"] == "used" and f["token"] == "mounted"
@@ -216,7 +213,6 @@ def evaluate_synthetic(root="benchmark/synthetic"):
             for t in tools:
                 per_class[name][t][0] += obj in alarms[(t, "strict")]
                 per_class[name][t][1] += 1
-        # chain completeness: all hops of a takeover path flagged
         if active and reachable:
             rb = [o for o in universe if o.startswith(("RoleBinding/", "ClusterRoleBinding/"))]
             hops = {dep, f"ServiceAccount/{ns}/app-sa", *rb}

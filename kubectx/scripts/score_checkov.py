@@ -4,18 +4,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "benchmark"))
-from evaluate import Counter  # noqa: E402
+from evaluate import Counter
 
 FOCUSED = {"CKV_K8S_16", "CKV_K8S_17", "CKV_K8S_19", "CKV_K8S_18", "CKV_K8S_27", "CKV_K8S_35",
            "CKV_K8S_49", "CKV_K8S_155", "CKV_K8S_156", "CKV_K8S_157", "CKV_K8S_158"}
-# privileged, hostPID, hostNetwork, hostIPC, docker.sock, secrets-in-env, wildcard roles,
-# ClusterRole/Role escalate-bind-impersonate rules (IDs per Checkov's Kubernetes policy index;
-# check them against `checkov --list --framework kubernetes` for your version)
-
 
 def objects(report):
     for r in (report.get("results") or {}).get("failed_checks") or []:
-        res = r.get("resource", "")          # e.g. "Deployment.c001.app-c001"
+        res = r.get("resource", "")
         parts = res.split(".")
         if len(parts) >= 3:
             kind, ns, name = parts[0], parts[1], ".".join(parts[2:])
