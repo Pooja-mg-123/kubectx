@@ -1,16 +1,3 @@
-"""Generate the synthetic labelled benchmark.
-
-Full factorial design over the factors below. Ground truth is produced by
-`label_case`, which works only from the factor values and the written threat
-model (THREAT_MODEL.md) -- it never reads the generated YAML, so it is an
-independent code path from the analyzer.
-
-Two ground truths are emitted per object:
-  strict   -- object participates in a risk that is exploitable under the
-              threat model (A1 external attacker, A2 in-cluster attacker)
-  hygiene  -- object violates a best practice (CIS / NSA-CISA style), whether
-              or not it is exploitable in context
-"""
 import itertools
 import json
 import shutil
@@ -120,7 +107,6 @@ def build(c):
 
 
 def label_case(c):
-    """Ground truth from factors + threat model only. Returns {object_id: (strict, hygiene)}."""
     ns, app = c["id"], f"app-{c['id']}"
     dep = f"Deployment/{ns}/{app}"
     objs = {dep: [False, False], f"ServiceAccount/{ns}/app-sa": [False, False],

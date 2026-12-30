@@ -1,12 +1,3 @@
-"""Make benchmark cases deployable on a real cluster.
-
-The synthetic manifests reference a placeholder image. This copies a sample of
-cases and swaps in busybox running a tiny HTTP server on 8080, adding a
-non-root UID where the manifest asks for runAsNonRoot. Nothing else changes,
-so the RBAC / exposure / NetworkPolicy structure under test is identical.
-
-    python3 scripts/prepare_runtime.py --cases 24 --out runtime_cases
-"""
 import argparse
 import json
 import random

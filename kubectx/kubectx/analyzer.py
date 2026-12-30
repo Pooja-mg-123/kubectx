@@ -1,16 +1,3 @@
-"""KubeCtx: context-aware static analysis of Kubernetes manifests.
-
-Builds a relationship graph across workloads, ServiceAccounts, RBAC objects,
-Services/Ingresses, NetworkPolicies and config objects, then reports risks
-that only appear when resources are combined (attack paths), plus the
-single-resource issues that feed them.
-
-Threat model (see THREAT_MODEL.md):
-  A1  external attacker reaches NodePort/LoadBalancer/Ingress/hostNetwork
-      endpoints and gains code execution in that workload;
-  A2  in-cluster attacker controls one pod and can reach any pod that is
-      not isolated by an ingress NetworkPolicy (Bufalino et al. 2025).
-"""
 from __future__ import annotations
 
 import re
@@ -124,7 +111,6 @@ def _peer_allows_all(peer):
 
 
 def policy_allows_any_source(spec):
-    """True if an ingress rule has no 'from' (Bitnami allowExternal=true does this) or allows every peer."""
     for rule in spec.get("ingress") or []:
         rule = rule or {}
         peers = rule.get("from")
@@ -134,7 +120,6 @@ def policy_allows_any_source(spec):
 
 
 def selector_matches(selector, labels):
-    """Kubernetes label selector semantics (matchLabels + matchExpressions)."""
     if selector is None:
         return False
     if "matchLabels" in selector or "matchExpressions" in selector:
@@ -159,7 +144,6 @@ def selector_matches(selector, labels):
 
 
 def classify_rules(rules):
-    """Return the set of dangerous permission classes a rule list grants."""
     out = set()
     for r in rules or []:
         res = {x.lower() for x in (r.get("resources") or [])}
@@ -323,7 +307,6 @@ class Analyzer:
         return (d or {}).get("rules"), oid("Role", binding_ns, ref_name)
 
     def sa_permissions(self, ns, sa):
-        """Dangerous permission classes reachable by a ServiceAccount, with evidence."""
         grants = []
         for b in self.bindings:
             md = b.get("metadata") or {}

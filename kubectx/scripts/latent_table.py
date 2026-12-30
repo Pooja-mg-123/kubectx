@@ -1,11 +1,3 @@
-"""Turn the per-chart JSON files from the explorer into one CSV with one row per attack path.
-
-Run from the kubectx project folder:
-    python scripts/latent_table.py
-Reads  results/explore/*.json
-Writes results/explore/latent_paths.csv   (paths that appear only after a value change)
-       results/explore/default_paths.csv  (paths that already exist with default values)
-"""
 import csv
 import json
 from pathlib import Path

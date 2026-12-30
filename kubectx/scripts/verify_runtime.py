@@ -1,14 +1,3 @@
-"""Runtime confirmation of KubeCtx findings on a live cluster (Minikube/kind).
-
-This is the step that turns the static result into a non-circular ground
-truth: for every CTX-01 / CTX-02 / CTX-03 finding, it asks the API server
-whether the claimed permission really exists, and checks inside the running
-pod that the ServiceAccount token is really mounted.
-
-Usage (after `kubectl apply -f <manifests>` and pods are Running):
-    python3 -m kubectx.analyzer <manifests> --json > findings.json
-    python3 scripts/verify_runtime.py findings.json > runtime_verification.json
-"""
 import json
 import subprocess
 import sys

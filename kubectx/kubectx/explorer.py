@@ -1,16 +1,3 @@
-"""KubeCtx value explorer: find chart values that create (or remove) attack paths.
-
-For one Helm chart directory it
-  1. picks the security-relevant keys from values.yaml,
-  2. renders the chart with its defaults (baseline) using `helm template`,
-  3. Round 1: changes one key at a time and looks for new attack paths,
-  4. Round 2: tries pairs of changes that altered the resource graph but gave no path alone,
-  5. writes every rendering, a JSON result file and one summary row per chart.
-
-Usage (from the kubectx project folder):
-    python -m kubectx.explorer charts/jenkins
-    python -m kubectx.explorer charts --summary results/explore/summary.csv     (every chart in the folder)
-"""
 from __future__ import annotations
 
 import argparse
@@ -45,7 +32,6 @@ def _walk(d, prefix=()):
 
 
 def categorise(path, value):
-    """Return (category, alternatives) for a values.yaml key, or None if not security relevant."""
     key = path[-1]
     parent = path[-2].lower() if len(path) > 1 else ""
     low = [p.lower() for p in path]
@@ -238,7 +224,6 @@ def summary_row(r):
 
 
 def expand_charts(items):
-    """Accept chart folders, a parent folder of charts, or wildcards (PowerShell does not expand them)."""
     import glob
     out = []
     for item in items:

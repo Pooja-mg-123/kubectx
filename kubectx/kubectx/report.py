@@ -1,4 +1,3 @@
-"""Self-contained HTML report for KubeCtx findings (no internet needed)."""
 import html
 from collections import Counter
 from datetime import datetime

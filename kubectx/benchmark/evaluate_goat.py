@@ -1,21 +1,3 @@
-"""External evaluation on Kubernetes Goat (madhuakula/kubernetes-goat).
-
-Evaluation set = exactly the plain-YAML manifests that Goat's
-setup-kubernetes-goat.sh applies (the Helm-templated metadata-db chart is
-excluded because it must be rendered first).
-
-Labels are taken from Goat's own scenario documentation, NOT from KubeCtx's
-threat model, so this set is independent of the tool's design:
-  S2  DIND exploitation            -> health-check-deployment
-  S4  Container escape to host     -> system-monitor-deployment
-  S8  NodePort exposed services    -> internal-proxy-info-app-service + internal-proxy-deployment
-  S11 Namespaces bypass            -> cache-store-deployment + cache-store-service
-  S16 RBAC least privileges        -> hunger-check-deployment, big-monolith-sa, secret-reader Role/RoleBinding
-Image-level scenarios (S1 secrets in image, S7 registry, S10 miner, S15 layers)
-are invisible in manifests and are labelled negative for manifest analysis.
-Namespace and Secret objects are excluded from the universe (Secrets are the
-CTF flags themselves).
-"""
 import json
 import shutil
 import sys

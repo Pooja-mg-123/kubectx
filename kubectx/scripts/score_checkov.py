@@ -1,4 +1,3 @@
-"""Score Checkov output (checkov.json next to each case) against the same labels."""
 import json
 import sys
 from pathlib import Path

@@ -1,15 +1,3 @@
-"""Build a one-page summary of the KubeCtx results: the problem, the gap, what was found.
-
-Run from the kubectx project folder (the explorer also runs it at the end of every scan):
-    python scripts/make_dashboard.py                         results/explore, or results/final if empty
-    python scripts/make_dashboard.py --results results/final
-
-Reads   <results>/summary.csv        one row per chart          (explorer --summary)
-        <results>/latent_paths.csv   one row per latent path    (scripts/latent_table.py)
-        <results>/default_paths.csv  one row per default path   (scripts/latent_table.py)
-        results/verify/*.json        cluster checks             (verify_runtime.py)
-Writes  results/dashboard.html       one HTML file, works offline
-"""
 import argparse
 import csv
 import datetime
@@ -51,7 +39,6 @@ def read_json(path):
 
 
 def is_ordinary(row, default_keys):
-    """True when the path does not come from privileged mode / host settings (those are expected to be risky)."""
     return "Privilege" not in row["category"].split(";")
 
 
@@ -60,7 +47,6 @@ ORDER = ["wildcard-admin", "escape", "modify-rbac", "create-workloads", "exec-in
 
 
 def gets(perms):
-    """The two most serious things the attacker can do, in plain words."""
     ps = sorted(perms.split(","), key=lambda p: ORDER.index(p) if p in ORDER else 99)
     if "wildcard-admin" in ps:
         return GETS["wildcard-admin"]

@@ -39,7 +39,6 @@ def read_json(path):
  
  
 def is_ordinary(row, default_keys):
-    """True when the path does not come from privileged mode / host settings (those are expected to be risky)."""
     return "Privilege" not in row["category"].split(";")
  
  
@@ -48,7 +47,6 @@ ORDER = ["wildcard-admin", "escape", "modify-rbac", "create-workloads", "exec-in
  
  
 def gets(perms):
-    """The two most serious things the attacker can do, in plain words."""
     ps = sorted(perms.split(","), key=lambda p: ORDER.index(p) if p in ORDER else 99)
     if "wildcard-admin" in ps:
         return GETS["wildcard-admin"]

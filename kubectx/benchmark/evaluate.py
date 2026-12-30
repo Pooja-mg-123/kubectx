@@ -1,16 +1,3 @@
-"""Run every tool on every benchmark case and compute object-level metrics.
-
-Tools
-  kubectx            context-aware analyzer (alarms = severity >= threshold)
-  kubectx-nocontext  ablation: same rule vocabulary, every resource judged alone
-  kubelinter-focused KubeLinter, only checks that map to the threat-model classes
-  kubelinter-all     KubeLinter, every security-related built-in check
-  kubescore          kube-score security checks (grade CRITICAL or WARNING)
-
-Unit of evaluation: one Kubernetes object (Kind/namespace/name) in the case's
-universe. An object is "alarmed" if the tool raises at least one counted
-finding on it.
-"""
 import json
 import subprocess
 import sys
@@ -54,7 +41,6 @@ def run_kubectx(path, min_sev):
 
 
 def run_nocontext(path):
-    """Ablation: identical rule vocabulary, but no graph -- each object judged alone."""
     t0 = time.perf_counter()
     a = Analyzer(load_docs([path]))
     hit = set()
